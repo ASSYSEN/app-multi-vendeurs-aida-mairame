@@ -8,7 +8,7 @@ import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.sql.Statement;
-public class UtilisateurDAOJdbc implements UtilisateurDao {
+public class UtilisateurDaoJdbc implements UtilisateurDao {
    
     @Override 
     public Utilisateur inserer(Connection cx ,Utilisateur utilisateur)
