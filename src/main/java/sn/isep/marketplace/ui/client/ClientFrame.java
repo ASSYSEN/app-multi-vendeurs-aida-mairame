@@ -1,15 +1,24 @@
-package sn.isep.marketplace.ui;
+package sn.isep.marketplace.ui.client;
 
+import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.service.UtilisateurSession;
+import sn.isep.marketplace.ui.AuthFrame;
+import sn.isep.marketplace.ui.client.pages.AccueilPanel;
+import sn.isep.marketplace.ui.client.pages.CataloguePanel;
+import sn.isep.marketplace.ui.client.pages.CommandesPanel;
+import sn.isep.marketplace.ui.client.pages.MonComptePanel;
+import sn.isep.marketplace.ui.client.pages.PanierPanel;
 
 import javax.swing.BorderFactory;
+import javax.swing.ButtonGroup;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JToggleButton;
 import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
@@ -17,20 +26,35 @@ import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.util.LinkedHashMap;
+import java.util.Map;
 
-/** Fenêtre d'accueil et de navigation réservée au client connecté. */
+/** Fenêtre de navigation réservée à l'utilisateur dont la session a le rôle CLIENT. */
 public class ClientFrame extends JFrame {
     private static final Color VERT_FONCE = new Color(22, 91, 70);
     private static final Color VERT = new Color(35, 132, 96);
     private static final Color FOND = new Color(246, 248, 247);
     private static final Color TEXTE = new Color(38, 49, 45);
 
+    private static final String ACCUEIL = "Accueil";
+    private static final String CATALOGUE = "Catalogue";
+    private static final String PANIER = "Mon panier";
+    private static final String COMMANDES = "Mes commandes";
+    private static final String COMPTE = "Mon compte";
+
     private final UtilisateurService service;
+    private final Utilisateur utilisateur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
+    private final Map<String, JToggleButton> boutonsNavigation = new LinkedHashMap<>();
 
-    public ClientFrame(Utilisateur utilisateur, UtilisateurService service) {
+    public ClientFrame(UtilisateurService service) {
         this.service = service;
+        this.utilisateur = UtilisateurSession.getUtilisateurConnecte()
+                .filter(connecte -> connecte.getRole() == Role.CLIENT)
+                .orElseThrow(() -> new IllegalStateException(
+                        "L'espace client nécessite une session ouverte avec le rôle CLIENT."));
+
         setTitle("LoumaBi — Espace client");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(900, 600));
@@ -39,13 +63,13 @@ public class ClientFrame extends JFrame {
 
         JPanel racine = new JPanel(new BorderLayout());
         racine.setBackground(FOND);
-        racine.add(creerMenu(utilisateur), BorderLayout.WEST);
-        racine.add(creerZonePrincipale(utilisateur), BorderLayout.CENTER);
+        racine.add(creerMenu(), BorderLayout.WEST);
+        racine.add(creerZonePrincipale(), BorderLayout.CENTER);
         setContentPane(racine);
-        afficherPage("Accueil");
+        afficherPage(ACCUEIL);
     }
 
-    private JPanel creerMenu(Utilisateur utilisateur) {
+    private JPanel creerMenu() {
         JPanel menu = new JPanel(new BorderLayout());
         menu.setPreferredSize(new Dimension(235, 0));
         menu.setBackground(VERT_FONCE);
@@ -65,11 +89,12 @@ public class ClientFrame extends JFrame {
         JPanel navigation = new JPanel(new GridLayout(0, 1, 0, 9));
         navigation.setOpaque(false);
         navigation.setBorder(BorderFactory.createEmptyBorder(34, 0, 0, 0));
-        ajouterBoutonMenu(navigation, "Accueil");
-        ajouterBoutonMenu(navigation, "Catalogue");
-        ajouterBoutonMenu(navigation, "Mon panier");
-        ajouterBoutonMenu(navigation, "Mes commandes");
-        ajouterBoutonMenu(navigation, "Mon compte");
+        ButtonGroup groupe = new ButtonGroup();
+        ajouterBoutonMenu(navigation, groupe, ACCUEIL);
+        ajouterBoutonMenu(navigation, groupe, CATALOGUE);
+        ajouterBoutonMenu(navigation, groupe, PANIER);
+        ajouterBoutonMenu(navigation, groupe, COMMANDES);
+        ajouterBoutonMenu(navigation, groupe, COMPTE);
 
         JPanel bas = new JPanel(new BorderLayout(0, 10));
         bas.setOpaque(false);
@@ -91,19 +116,21 @@ public class ClientFrame extends JFrame {
         return menu;
     }
 
-    private void ajouterBoutonMenu(JPanel menu, String nomPage) {
-        JButton bouton = new JButton(nomPage);
+    private void ajouterBoutonMenu(JPanel menu, ButtonGroup groupe, String nomPage) {
+        JToggleButton bouton = new JToggleButton(nomPage);
         bouton.setHorizontalAlignment(SwingConstants.LEFT);
         bouton.setForeground(Color.WHITE);
-        bouton.setBackground(new Color(30, 104, 80));
+        bouton.setBackground(VERT_FONCE);
         bouton.setFont(new Font("SansSerif", Font.PLAIN, 14));
         bouton.setFocusPainted(false);
         bouton.setBorder(BorderFactory.createEmptyBorder(12, 14, 12, 10));
         bouton.addActionListener(e -> afficherPage(nomPage));
+        groupe.add(bouton);
+        boutonsNavigation.put(nomPage, bouton);
         menu.add(bouton);
     }
 
-    private JPanel creerZonePrincipale(Utilisateur utilisateur) {
+    private JPanel creerZonePrincipale() {
         JPanel zone = new JPanel(new BorderLayout());
         zone.setBackground(FOND);
 
@@ -127,59 +154,25 @@ public class ClientFrame extends JFrame {
         barre.add(ouvrirBoutique, BorderLayout.EAST);
 
         pages.setBackground(FOND);
-        pages.add(creerAccueil(), "Accueil");
-        pages.add(creerPageSimple("Catalogue", "Les produits disponibles apparaîtront ici."), "Catalogue");
-        pages.add(creerPageSimple("Mon panier", "Votre panier est actuellement vide."), "Mon panier");
-        pages.add(creerPageSimple("Mes commandes", "Vos commandes apparaîtront ici après vos achats."), "Mes commandes");
-        pages.add(creerPageSimple("Mon compte", "Vos informations de compte."), "Mon compte");
+        pages.add(new AccueilPanel(), ACCUEIL);
+        pages.add(new CataloguePanel(), CATALOGUE);
+        pages.add(new PanierPanel(), PANIER);
+        pages.add(new CommandesPanel(), COMMANDES);
+        pages.add(new MonComptePanel(utilisateur), COMPTE);
 
         zone.add(barre, BorderLayout.NORTH);
         zone.add(pages, BorderLayout.CENTER);
         return zone;
     }
 
-    private JPanel creerAccueil() {
-        JPanel contenu = new JPanel(new BorderLayout(0, 22));
-        contenu.setBackground(FOND);
-        contenu.setBorder(BorderFactory.createEmptyBorder(30, 32, 30, 32));
-
-        JLabel titre = new JLabel("Votre catalogue");
-        titre.setForeground(TEXTE);
-        titre.setFont(new Font("SansSerif", Font.BOLD, 25));
-
-        JPanel espaceCatalogue = new JPanel(new GridLayout(1, 1));
-        espaceCatalogue.setBackground(Color.WHITE);
-        espaceCatalogue.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(226, 233, 229)),
-                BorderFactory.createEmptyBorder(24, 24, 24, 24)));
-        JLabel messageCatalogue = new JLabel("Votre catalogue s’affichera ici.", SwingConstants.CENTER);
-        messageCatalogue.setForeground(new Color(100, 113, 107));
-        messageCatalogue.setFont(new Font("SansSerif", Font.PLAIN, 16));
-        espaceCatalogue.add(messageCatalogue);
-
-        contenu.add(titre, BorderLayout.NORTH);
-        contenu.add(espaceCatalogue, BorderLayout.CENTER);
-        return contenu;
-    }
-
-    private JPanel creerPageSimple(String titre, String description) {
-        JPanel panneau = new JPanel(new BorderLayout(0, 12));
-        panneau.setBackground(FOND);
-        panneau.setBorder(BorderFactory.createEmptyBorder(36, 34, 30, 34));
-        JLabel titreLabel = new JLabel(titre);
-        titreLabel.setForeground(TEXTE);
-        titreLabel.setFont(new Font("SansSerif", Font.BOLD, 25));
-        JLabel descriptionLabel = new JLabel("<html><div style='width:600px'>" + description
-                + "<br><br>Cette rubrique est prête à être reliée aux fonctionnalités du projet.</div></html>");
-        descriptionLabel.setForeground(new Color(100, 113, 107));
-        descriptionLabel.setFont(new Font("SansSerif", Font.PLAIN, 15));
-        panneau.add(titreLabel, BorderLayout.NORTH);
-        panneau.add(descriptionLabel, BorderLayout.CENTER);
-        return panneau;
-    }
-
     private void afficherPage(String nomPage) {
         pagesLayout.show(pages, nomPage);
+        boutonsNavigation.forEach((nom, bouton) -> {
+            boolean actif = nom.equals(nomPage);
+            bouton.setSelected(actif);
+            bouton.setBackground(actif ? VERT : VERT_FONCE);
+            bouton.setFont(bouton.getFont().deriveFont(actif ? Font.BOLD : Font.PLAIN));
+        });
     }
 
     private void deconnecter() {

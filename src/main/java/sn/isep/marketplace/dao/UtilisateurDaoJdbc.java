@@ -1,13 +1,17 @@
 package sn.isep.marketplace.dao;
 
 import sn.isep.marketplace.modele.Utilisateur;
+import sn.isep.marketplace.modele.UtilisateurResume;
 import sn.isep.marketplace.modele.Role;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
+import java.sql.Statement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Optional;
-import java.sql.Statement;
+
 public class UtilisateurDaoJdbc implements UtilisateurDao {
    
     @Override 
@@ -101,5 +105,24 @@ public class UtilisateurDaoJdbc implements UtilisateurDao {
             }
         }
     }
+    @Override
+    public List<UtilisateurResume> lister(Connection cx) throws SQLException {
+        List<UtilisateurResume> utilisateurs = new ArrayList<>();
+        String req = "SELECT id_utilisateur, nom, email, telephone, role "
+                + "FROM utilisateur ORDER BY id_utilisateur";
+        try(Statement stmt = cx.createStatement();
+            ResultSet rs = stmt.executeQuery(req)){
 
+            while (rs.next()) {
+               utilisateurs.add(new UtilisateurResume(
+                 rs.getLong("id_utilisateur"),
+                            rs.getString("nom"),
+                            rs.getString("email"),
+                            rs.getString("telephone"),
+                            Role.valueOf(rs.getString("role"))
+               ));
+            }
+            return utilisateurs;
+        }
+    }
 }

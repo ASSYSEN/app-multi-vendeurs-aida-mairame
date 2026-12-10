@@ -3,6 +3,7 @@ package sn.isep.marketplace.service;
 import sn.isep.marketplace.dao.UtilisateurDao;
 import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.Utilisateur;
+import sn.isep.marketplace.modele.UtilisateurResume;
 import sn.isep.marketplace.service.exception.AccesDonneesException;
 import sn.isep.marketplace.service.exception.EmailDejaUtiliseException;
 import sn.isep.marketplace.service.exception.IdentifiantsInvalidesException;
@@ -15,6 +16,7 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.sql.SQLIntegrityConstraintViolationException;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.regex.Pattern;
@@ -118,7 +120,8 @@ public class UtilisateurService {
     }
 
     private static String validerNom(String nom) {
-        if (nom == null || nom.isBlank()) throw new ValidationException("Le nom est obligatoire.");
+        if (nom == null || nom.isBlank())
+            throw new ValidationException("Le nom est obligatoire.");
         String normalise = nom.trim();
         if (normalise.length() > LONGUEUR_MAX_NOM) {
             throw new ValidationException("Le nom ne doit pas dépasser 120 caractères.");
@@ -130,7 +133,8 @@ public class UtilisateurService {
     }
 
     private static String validerEmail(String email) {
-        if (email == null || email.isBlank()) throw new ValidationException("L'adresse e-mail est obligatoire.");
+        if (email == null || email.isBlank())
+            throw new ValidationException("L'adresse e-mail est obligatoire.");
         String normalise = email.trim().toLowerCase(Locale.ROOT);
         if (normalise.length() > 190 || !EMAIL_VALIDE.matcher(normalise).matches()) {
             throw new ValidationException("L'adresse e-mail n'est pas valide.");
@@ -139,7 +143,8 @@ public class UtilisateurService {
     }
 
     private static String validerTelephone(String telephone) {
-        if (telephone == null || telephone.isBlank()) throw new ValidationException("Le téléphone est obligatoire.");
+        if (telephone == null || telephone.isBlank())
+            throw new ValidationException("Le téléphone est obligatoire.");
         String normalise = telephone.trim().replaceAll("[\\s-]", "");
         if (!TELEPHONE_VALIDE.matcher(normalise).matches()) {
             throw new ValidationException("Saisissez un numéro sénégalais valide, par exemple 77 123 45 67.");
@@ -160,7 +165,8 @@ public class UtilisateurService {
     }
 
     private static void effacer(char[] motDePasse) {
-        if (motDePasse != null) Arrays.fill(motDePasse, '\0');
+        if (motDePasse != null)
+            Arrays.fill(motDePasse, '\0');
     }
 
     private static void rollback(Connection cx, Exception cause) {
@@ -168,6 +174,15 @@ public class UtilisateurService {
             cx.rollback();
         } catch (SQLException rollbackErreur) {
             cause.addSuppressed(rollbackErreur);
+        }
+    }
+
+    public List<UtilisateurResume> listerUtilisateurs() {
+        try (Connection cx = db.ouvrir()) {
+            return dao.lister(cx);
+        } catch (SQLException e) {
+            throw new AccesDonneesException(
+                    "Impossible de récupérer la liste des utilisateurs.", e);
         }
     }
 }
