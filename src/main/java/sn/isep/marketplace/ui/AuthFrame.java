@@ -2,7 +2,8 @@ package sn.isep.marketplace.ui;
 
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.UtilisateurService;
-
+import sn.isep.marketplace.service.UtilisateurSession;
+import sn.isep.marketplace.modele.Role;
 import javax.swing.*;
 import java.awt.*;
 import java.util.Arrays;
@@ -31,7 +32,7 @@ public class AuthFrame extends JFrame {
     public AuthFrame(UtilisateurService service) {
         this.service = service;
 
-        setTitle("Place de marché — Connexion");
+        setTitle("LoumaBi — Connexion");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(420, 430);
         setLocationRelativeTo(null);
@@ -128,12 +129,12 @@ public class AuthFrame extends JFrame {
 
     private void afficherConnexion() {
         cardLayout.show(cartes, "connexion");
-        setTitle("Place de marché — Connexion");
+        setTitle("LoumaBi — Connexion");
     }
 
     private void afficherInscription() {
         cardLayout.show(cartes, "inscription");
-        setTitle("Place de marché — Inscription");
+        setTitle("LoumaBi — Inscription");
     }
 
     private void connecter() {
@@ -160,8 +161,16 @@ public class AuthFrame extends JFrame {
 
                 try {
                     Utilisateur utilisateur = get();
-                    messageConnexion.setText("Connexion réussie : " + utilisateur.getNom());
-                    // L’écran correspondant au rôle sera ajouté ensuite.
+                    UtilisateurSession.ouvrir(utilisateur);
+                    if (utilisateur.getRole() == Role.CLIENT) {
+                        ClientFrame fenetreClient = new ClientFrame(utilisateur, service);
+                        fenetreClient.setVisible(true);
+                        dispose();
+                    } else {
+                        UtilisateurSession.fermer();
+                        messageConnexion.setText(
+                                "L'interface " + utilisateur.getRole() + " n'est pas encore disponible.");
+                    }
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
                     messageConnexion.setText("La connexion a été interrompue.");
