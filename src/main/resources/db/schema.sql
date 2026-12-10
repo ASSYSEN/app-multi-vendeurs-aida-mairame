@@ -7,7 +7,7 @@
 -- * énumérations : ENUM contenant le nom de la constante Java.
 
 CREATE DATABASE IF NOT EXISTS marketplace
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE marketplace;
 
 SET FOREIGN_KEY_CHECKS = 0;

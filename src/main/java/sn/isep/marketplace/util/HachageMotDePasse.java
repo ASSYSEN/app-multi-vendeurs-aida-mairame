@@ -4,9 +4,10 @@ package sn.isep.marketplace.util;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
-import java.security.GeneralSecurityException;
+import java.security.NoSuchAlgorithmException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
+import java.security.spec.InvalidKeySpecException;
 import java.util.Base64;
 
 public class HachageMotDePasse {
@@ -37,7 +38,7 @@ public class HachageMotDePasse {
      * Hache un mot de passe avec PBKDF2.
      */
     public static String hacher(char[] motDePasse, String sel)
-            throws Exception {
+            throws NoSuchAlgorithmException, InvalidKeySpecException {
 
         byte[] selBytes = Base64.getDecoder().decode(sel);
 
@@ -54,8 +55,6 @@ public class HachageMotDePasse {
 
             return Base64.getEncoder().encodeToString(hash);
 
-        } catch (GeneralSecurityException e) {
-            throw new IllegalStateException("Échec du hachage du mot de passe", e);
         } finally {
             spec.clearPassword();
         }
@@ -67,7 +66,7 @@ public class HachageMotDePasse {
     public static boolean verifier(
             char[] motDePasse,
             String sel,
-            String hashEnregistre) throws Exception {
+            String hashEnregistre) throws NoSuchAlgorithmException, InvalidKeySpecException {
 
         String hashCalcule = hacher(motDePasse, sel);
 

@@ -5,9 +5,9 @@ import sn.isep.marketplace.service.UtilisateurService;
 
 import javax.swing.*;
 import java.awt.*;
-import java.sql.SQLException;
 import java.util.Arrays;
 import java.util.concurrent.ExecutionException;
+import sn.isep.marketplace.service.exception.AccesDonneesException;
 
 public class AuthFrame extends JFrame {
     private final UtilisateurService service;
@@ -225,7 +225,7 @@ public class AuthFrame extends JFrame {
     private void afficherErreur(JLabel label, Throwable erreur) {
         String message = erreur.getMessage();
 
-        if (erreur instanceof SQLException) {
+        if (erreur instanceof AccesDonneesException) {
             message = "Impossible de communiquer avec la base de données.";
         } else if (message == null || message.isBlank()) {
             message = "Une erreur est survenue.";
