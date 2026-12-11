@@ -3,6 +3,7 @@ package sn.isep.marketplace.ui.admin;
 import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.UtilisateurService;
+import sn.isep.marketplace.service.CategorieService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.admin.pages.BoutiquesPanel;
@@ -43,13 +44,15 @@ public class AdminFrame extends JFrame {
     private static final String PAIEMENTS = "Paiements";
 
     private final UtilisateurService service;
+    private final CategorieService categorieService;
     private final Utilisateur administrateur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
     private final Map<String, JToggleButton> boutonsNavigation = new LinkedHashMap<>();
 
-    public AdminFrame(UtilisateurService service) {
+    public AdminFrame(UtilisateurService service, CategorieService categorieService) {
         this.service = service;
+        this.categorieService = categorieService;
         this.administrateur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.ADMIN)
                 .orElseThrow(() -> new IllegalStateException(
@@ -150,7 +153,7 @@ public class AdminFrame extends JFrame {
         pages.add(new TableauDeBordPanel(), TABLEAU_DE_BORD);
         pages.add(new UtilisateursPanel(service), UTILISATEURS);
         pages.add(new BoutiquesPanel(), BOUTIQUES);
-        pages.add(new CategoriesPanel(), CATEGORIES);
+        pages.add(new CategoriesPanel(categorieService), CATEGORIES);
         pages.add(new CommandesPanel(), COMMANDES);
         pages.add(new PaiementsPanel(), PAIEMENTS);
 
@@ -172,7 +175,7 @@ public class AdminFrame extends JFrame {
     private void deconnecter() {
         UtilisateurSession.fermer();
         dispose();
-        AuthFrame connexion = new AuthFrame(service);
+        AuthFrame connexion = new AuthFrame(service, categorieService);
         connexion.setVisible(true);
     }
 }

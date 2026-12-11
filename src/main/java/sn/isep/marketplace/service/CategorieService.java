@@ -2,7 +2,10 @@ package sn.isep.marketplace.service;
 
 import sn.isep.marketplace.dao.CategorieDao;
 import sn.isep.marketplace.modele.Categorie;
+import sn.isep.marketplace.modele.Role;
+import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.exception.AccesDonneesException;
+import sn.isep.marketplace.service.exception.AccesInterditException;
 import sn.isep.marketplace.service.exception.CategorieDejaExistanteException;
 import sn.isep.marketplace.service.exception.CategorieIntrouvableException;
 import sn.isep.marketplace.service.exception.CategorieInvalideException;
@@ -33,6 +36,7 @@ public class CategorieService {
     }
 
     public Categorie creer(Categorie categorie) {
+        verifierAdministrateur();
         validerCategorie(categorie);
         categorie.setNom(normaliserNom(categorie.getNom()));
 
@@ -54,6 +58,7 @@ public class CategorieService {
     }
 
     public void modifier(Categorie categorie) {
+        verifierAdministrateur();
         validerCategorie(categorie);
         if (categorie.getId() == null || categorie.getId() <= 0) {
             throw new CategorieInvalideException("L'identifiant de la catégorie est invalide.");
@@ -80,6 +85,7 @@ public class CategorieService {
     }
 
     public void supprimer(Long id) {
+        verifierAdministrateur();
         validerId(id);
         avecTransaction("Impossible de supprimer la catégorie.", cx -> {
             trouverOuEchouer(cx, id);
@@ -193,6 +199,14 @@ public class CategorieService {
     private static void validerId(Long id) {
         if (id == null || id <= 0) {
             throw new CategorieInvalideException("L'identifiant de catégorie est invalide.");
+        }
+    }
+
+    private static void verifierAdministrateur() {
+        Utilisateur utilisateur = UtilisateurSession.getUtilisateurConnecte().orElse(null);
+        if (utilisateur == null || utilisateur.getRole() != Role.ADMIN) {
+            throw new AccesInterditException(
+                    "Seul un administrateur peut gérer les catégories.");
         }
     }
 

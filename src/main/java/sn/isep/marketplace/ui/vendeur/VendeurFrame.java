@@ -3,6 +3,7 @@ package sn.isep.marketplace.ui.vendeur;
 import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.UtilisateurService;
+import sn.isep.marketplace.service.CategorieService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.client.pages.MonComptePanel;
@@ -44,13 +45,15 @@ public class VendeurFrame extends JFrame {
     private static final String COMPTE = "Mon compte";
 
     private final UtilisateurService service;
+    private final CategorieService categorieService;
     private final Utilisateur vendeur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
     private final Map<String, JToggleButton> boutonsNavigation = new LinkedHashMap<>();
 
-    public VendeurFrame(UtilisateurService service) {
+    public VendeurFrame(UtilisateurService service, CategorieService categorieService) {
         this.service = service;
+        this.categorieService = categorieService;
         this.vendeur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.VENDEUR)
                 .orElseThrow(() -> new IllegalStateException(
@@ -173,7 +176,7 @@ public class VendeurFrame extends JFrame {
     private void deconnecter() {
         UtilisateurSession.fermer();
         dispose();
-        AuthFrame connexion = new AuthFrame(service);
+        AuthFrame connexion = new AuthFrame(service, categorieService);
         connexion.setVisible(true);
     }
 }
