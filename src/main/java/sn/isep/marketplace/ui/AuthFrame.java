@@ -11,6 +11,7 @@ import java.util.concurrent.ExecutionException;
 import sn.isep.marketplace.service.exception.AccesDonneesException;
 import sn.isep.marketplace.ui.client.ClientFrame;
 import sn.isep.marketplace.ui.admin.AdminFrame;
+import sn.isep.marketplace.ui.vendeur.VendeurFrame;
 
 public class AuthFrame extends JFrame {
     private final UtilisateurService service;
@@ -171,6 +172,10 @@ public class AuthFrame extends JFrame {
                     } else if (utilisateur.getRole() == Role.ADMIN) {
                         AdminFrame fenetreAdmin = new AdminFrame(service);
                         fenetreAdmin.setVisible(true);
+                        dispose();
+                    } else if (utilisateur.getRole() == Role.VENDEUR) {
+                        VendeurFrame fenetreVendeur = new VendeurFrame(service);
+                        fenetreVendeur.setVisible(true);
                         dispose();
                     } else {
                         UtilisateurSession.fermer();
