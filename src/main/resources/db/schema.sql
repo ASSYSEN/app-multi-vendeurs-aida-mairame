@@ -61,6 +61,7 @@ CREATE TABLE categorie (
   description TEXT,
   taux_commission DECIMAL(5,4) NULL,
   id_categorie_parent BIGINT UNSIGNED NULL,
+  CONSTRAINT uq_categorie_nom UNIQUE (nom),
   CONSTRAINT fk_categorie_parent FOREIGN KEY (id_categorie_parent)
     REFERENCES categorie(id_categorie) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT chk_categorie_taux CHECK (taux_commission IS NULL OR taux_commission BETWEEN 0 AND 1),
