@@ -1,0 +1,5 @@
+package sn.isep.marketplace.service.exception;
+
+public class AccesDonneesException extends RuntimeException {
+    public AccesDonneesException(String message, Throwable cause) { super(message, cause); }
+}

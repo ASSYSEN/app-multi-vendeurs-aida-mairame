@@ -7,7 +7,7 @@
 -- * énumérations : ENUM contenant le nom de la constante Java.
 
 CREATE DATABASE IF NOT EXISTS marketplace
-  CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci;
+  CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE marketplace;
 
 SET FOREIGN_KEY_CHECKS = 0;
@@ -61,6 +61,7 @@ CREATE TABLE categorie (
   description TEXT,
   taux_commission DECIMAL(5,4) NULL,
   id_categorie_parent BIGINT UNSIGNED NULL,
+  CONSTRAINT uq_categorie_nom UNIQUE (nom),
   CONSTRAINT fk_categorie_parent FOREIGN KEY (id_categorie_parent)
     REFERENCES categorie(id_categorie) ON UPDATE CASCADE ON DELETE RESTRICT,
   CONSTRAINT chk_categorie_taux CHECK (taux_commission IS NULL OR taux_commission BETWEEN 0 AND 1),
