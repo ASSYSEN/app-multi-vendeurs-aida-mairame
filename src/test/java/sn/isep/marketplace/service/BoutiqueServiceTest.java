@@ -18,16 +18,22 @@ class BoutiqueServiceTest {
     private Utilisateur vendeur;
     private Utilisateur client;
 
+    private Utilisateur creerUtilisateur(Long id, String nom, Role role) {
+        return new Utilisateur(id, nom, nom.toLowerCase() + "@test.sn",
+            "hash", "sel", "770000000", role, null);
+    }
+
     @BeforeEach
     void preparer() {
         service = new BoutiqueService(new BoutiqueDaoFactice());
-        admin = new Utilisateur(1L, "Admin", Role.ADMIN);
-        vendeur = new Utilisateur(2L, "Vendeur", Role.VENDEUR);
-        client = new Utilisateur(3L, "Client", Role.CLIENT);
+        admin = creerUtilisateur(1L, "Admin", Role.ADMIN);
+        vendeur = creerUtilisateur(2L, "Vendeur", Role.VENDEUR);
+        client = creerUtilisateur(3L, "Client", Role.CLIENT);
     }
 
     private Boutique ouvrir(Utilisateur u) {
-        return service.demanderOuverture(u, "Ma boutique", "Description", "Wave 77 000 00 00");
+        return service.demanderOuverture(u, "Ma boutique",
+            "Description", "Wave 77 000 00 00");
     }
 
     // EF-02
@@ -64,8 +70,10 @@ class BoutiqueServiceTest {
     @Test
     void clientOuVendeurNePeutPasValider() {
         Boutique b = ouvrir(client);
-        assertThrows(AccesRefuseException.class, () -> service.valider(client, b.getId()));
-        assertThrows(AccesRefuseException.class, () -> service.valider(vendeur, b.getId()));
+        assertThrows(AccesRefuseException.class,
+            () -> service.valider(client, b.getId()));
+        assertThrows(AccesRefuseException.class,
+            () -> service.valider(vendeur, b.getId()));
     }
 
     // EF-03
@@ -73,7 +81,8 @@ class BoutiqueServiceTest {
     void onNePeutPasValiderDeuxFois() {
         Boutique b = ouvrir(client);
         service.valider(admin, b.getId());
-        assertThrows(BoutiqueInvalideException.class, () -> service.valider(admin, b.getId()));
+        assertThrows(BoutiqueInvalideException.class,
+            () -> service.valider(admin, b.getId()));
     }
 
     // EF-03
@@ -81,12 +90,13 @@ class BoutiqueServiceTest {
     void nonAdminNePeutPasSuspendre() {
         Boutique b = ouvrir(client);
         service.valider(admin, b.getId());
-        assertThrows(AccesRefuseException.class, () -> service.suspendre(client, b.getId()));
+        assertThrows(AccesRefuseException.class,
+            () -> service.suspendre(client, b.getId()));
     }
 
     // EF-03
     @Test
-    void boutiqueSuspenduepuisReactiveeRepasseValidee() {
+    void boutiqueSuspenduePuisReactiveeRepasseValidee() {
         Boutique b = ouvrir(client);
         service.valider(admin, b.getId());
         service.suspendre(admin, b.getId());
