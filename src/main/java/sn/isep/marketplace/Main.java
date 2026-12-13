@@ -2,9 +2,14 @@ package sn.isep.marketplace;
 
 import sn.isep.marketplace.dao.UtilisateurDao;
 import sn.isep.marketplace.dao.UtilisateurDaoJdbc;
+import sn.isep.marketplace.dao.BoutiqueLectureDao;
+import sn.isep.marketplace.dao.BoutiqueLectureDaoJdbc;
 import sn.isep.marketplace.dao.CategorieDao;
 import sn.isep.marketplace.dao.CategorieDaoJdbc;
+import sn.isep.marketplace.dao.OffreDao;
+import sn.isep.marketplace.dao.OffreDaoJdbc;
 import sn.isep.marketplace.service.CategorieService;
+import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.util.ConnexionBd;
 import sn.isep.marketplace.ui.AuthFrame;
@@ -24,9 +29,11 @@ public class Main {
                     new UtilisateurService(dao, db);
             CategorieDao categorieDao = new CategorieDaoJdbc();
             CategorieService categorieService = new CategorieService(categorieDao, db);
-
+            OffreDao offreDao = new OffreDaoJdbc();
+            BoutiqueLectureDao boutiqueLectureDao = new BoutiqueLectureDaoJdbc();
+            OffreService offreService = new OffreService(offreDao, boutiqueLectureDao, db);
             SwingUtilities.invokeLater(() -> {
-                AuthFrame fenetre = new AuthFrame(service, categorieService);
+                AuthFrame fenetre = new AuthFrame(service, categorieService, offreService);
                 fenetre.setVisible(true);
             });
 
