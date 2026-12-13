@@ -31,7 +31,33 @@ public class OffreService {
         this.db = db;
     }
 
-    
+    public Offre creer(Offre offre){
+        Utilisateur vendeur = vendeurConnecte();
+        validerOffre(offre);
+        Boutique boutique = boutiqueDao.trouverParId(offre.getBoutiqueId())
+                .orElseThrow(() -> new BoutiqueInvalideException("Boutique introuvable."));
+        if (!vendeur.getId().equals(boutique.getProprietaireId())) {
+            throw new AccesInterditException("Vous ne pouvez créer une offre que pour votre propre boutique.");
+        }
+        if (boutique.getStatut() != StatutBoutique.VALIDEE) {
+            throw new BoutiqueInvalideException("La boutique doit être validée pour publier une offre.");
+        }
+        return avecTransaction("Impossible de créer l'offre.", cx -> {
+            if (dao.existeOffre(cx, offre.getBoutiqueId(), offre.getProduitId(), offre.getEtat())) {
+                throw new OffreDejaExistanteException(
+                        "Une offre existe déjà pour ce produit, cette boutique et cet état.");
+            }
+            try {
+                return dao.enregistrer(cx, offre);
+            } catch (SQLException e) {
+                if (e.getErrorCode() == 1062) {
+                    throw new OffreDejaExistanteException(
+                            "Une offre existe déjà pour ce produit, cette boutique et cet état.");
+                }
+                throw e;
+            }
+        });
+    }
     private static void validerOffre(Offre offre){
         if(offre == null){
             throw new OffreInvalideException("L'offre est obligatoire.");
