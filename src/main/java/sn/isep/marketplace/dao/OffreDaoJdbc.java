@@ -73,14 +73,13 @@ public class OffreDaoJdbc implements OffreDao {
             throw new IllegalArgumentException("L'identifiant de l'offre est obligatoire pour la modifier.");
         }
 
-        String requete = "UPDATE offre SET prix = ?, seuil_alerte = ?, etat = ?, actif = ? "
+        String requete = "UPDATE offre SET prix = ?, seuil_alerte = ?, actif = ? "
                 + "WHERE id_offre = ?";
         try (PreparedStatement pstmt = cx.prepareStatement(requete)) {
             pstmt.setBigDecimal(1, offre.getPrix());
             pstmt.setInt(2, offre.getSeuilAlerte());
-            pstmt.setString(3, offre.getEtat().name());
-            pstmt.setBoolean(4, offre.isActif());
-            pstmt.setLong(5, offre.getId());
+            pstmt.setBoolean(3, offre.isActif());
+            pstmt.setLong(4, offre.getId());
 
             int lignesModifiees = pstmt.executeUpdate();
             if (lignesModifiees == 0 && trouverParId(cx, offre.getId()).isEmpty()) {

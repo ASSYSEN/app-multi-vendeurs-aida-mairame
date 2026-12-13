@@ -9,7 +9,7 @@ import org.junit.jupiter.api.Test;
 
 import sn.isep.marketplace.modele.AttributProduit;
 import sn.isep.marketplace.modele.Produit;
-import sn.isep.marketplace.modele.ProduitInvalideException;
+import sn.isep.marketplace.service.exception.ProduitInvalideException;
 
 class ProduitServiceTest {
 

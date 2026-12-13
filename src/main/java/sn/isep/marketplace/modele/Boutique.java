@@ -2,6 +2,8 @@ package sn.isep.marketplace.modele;
 
 import java.math.BigDecimal;
 
+import sn.isep.marketplace.service.exception.BoutiqueInvalideException;
+
 public class Boutique {
 
     private Long id;

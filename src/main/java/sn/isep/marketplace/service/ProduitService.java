@@ -5,7 +5,7 @@ import java.util.List;
 import sn.isep.marketplace.dao.ProduitDao;
 import sn.isep.marketplace.modele.AttributProduit;
 import sn.isep.marketplace.modele.Produit;
-import sn.isep.marketplace.modele.ProduitInvalideException;
+import sn.isep.marketplace.service.exception.ProduitInvalideException;
 
 public class ProduitService {
 

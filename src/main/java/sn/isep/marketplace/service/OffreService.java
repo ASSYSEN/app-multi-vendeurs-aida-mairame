@@ -1,0 +1,124 @@
+package sn.isep.marketplace.service;
+
+import java.math.BigDecimal;
+import java.sql.Connection;
+import java.sql.SQLException;
+import java.util.Optional;
+import sn.isep.marketplace.util.ConnexionBd;
+
+import sn.isep.marketplace.dao.OffreDao;
+import sn.isep.marketplace.dao.BoutiqueDao;
+import sn.isep.marketplace.modele.Boutique;
+import sn.isep.marketplace.modele.Offre;
+import sn.isep.marketplace.modele.Role;
+import sn.isep.marketplace.modele.StatutBoutique;
+import sn.isep.marketplace.modele.Utilisateur;
+import sn.isep.marketplace.service.exception.AccesDonneesException;
+import sn.isep.marketplace.service.exception.AccesInterditException;
+import sn.isep.marketplace.service.exception.BoutiqueInvalideException;
+import sn.isep.marketplace.service.exception.OffreDejaExistanteException;
+import sn.isep.marketplace.service.exception.OffreInvalideException;
+
+
+public class OffreService {
+    private final OffreDao dao;
+    private final BoutiqueDao boutiqueDao;
+    private final ConnexionBd db;
+
+    public OffreService(OffreDao dao, BoutiqueDao boutiqueDao, ConnexionBd db){
+        this.dao = dao;
+        this.boutiqueDao = boutiqueDao;
+        this.db = db;
+    }
+
+    
+    private static void validerOffre(Offre offre){
+        if(offre == null){
+            throw new OffreInvalideException("L'offre est obligatoire.");
+        }
+        validerPrix(offre.getPrix());
+        if (offre.getId() != null) {
+            throw new OffreInvalideException("Une nouvelle offre ne doit pas avoir d'identifiant.");
+        } 
+        validerId(offre.getProduitId(), "produit");
+        validerId(offre.getBoutiqueId(), "boutique");
+        if (offre.getEtat() == null) {
+            throw new OffreInvalideException("L'état de l'offre est obligatoire.");
+        }
+        if (offre.getStockPhysique() < 0) {
+            throw new OffreInvalideException("Le stock physique ne peut pas être négatif.");
+        }
+        if (offre.getStockReserve() < 0 || offre.getStockReserve() > offre.getStockPhysique()) {
+            throw new OffreInvalideException("Le stock réservé doit être compris entre zéro et le stock physique.");
+        }
+        if (offre.getSeuilAlerte() < 0) {
+            throw new OffreInvalideException("Le seuil d'alerte ne peut pas être négatif.");
+        }
+    }
+    private static void validerPrix(BigDecimal prix){
+        if(prix == null || prix.compareTo(BigDecimal.ZERO) <= 0){
+            throw new OffreInvalideException("Le prix doit être strictement supérieur à zéro.");
+        }
+        if (prix.scale() > 2 || prix.precision() > 12) {
+            throw new OffreInvalideException("Le prix doit respecter le format DECIMAL(12,2).");
+        }
+    }
+    private static void validerId(Long id, String type) {
+        if (id == null || id <= 0) {
+            throw new OffreInvalideException("L'identifiant du " + type + " est invalide.");
+        }
+    }
+    private static Utilisateur vendeurConnecte() {
+        Utilisateur utilisateur = UtilisateurSession.getUtilisateurConnecte().orElse(null);
+        if (utilisateur == null || utilisateur.getRole() != Role.VENDEUR) {
+            throw new AccesInterditException(
+                    "Seul un vendeur peut gérer les offres.");
+        }
+        return utilisateur;
+    }
+    public Optional<Offre> trouverParId(Long id){
+        validerId(id, "offre");
+        return avecConnexion("Impossible de récupérer l'offre.", cx -> dao.trouverParId(cx, id));
+    }
+
+  
+    private <T> T avecConnexion(String messageErreur, Operation<T> operation){
+        try (Connection cx = db.ouvrir()){
+            return operation.executer(cx);
+        }catch(SQLException e){
+            throw new AccesDonneesException(messageErreur, e);
+        }
+    }
+
+    private <T> T avecTransaction(String messageErreur, Operation<T> operation){
+        try (Connection cx = db.ouvrir()){
+            cx.setAutoCommit(false);
+            try{
+                T resultat = operation.executer(cx);
+                cx.commit();
+                return resultat;
+            }catch (SQLException e){
+                rollback(cx, e);
+                throw new AccesDonneesException(messageErreur, e);
+            }catch (RuntimeException e){
+                rollback(cx, e);
+                throw e;
+            }
+        }catch (SQLException e){
+            throw new AccesDonneesException(messageErreur, e);
+        }
+    }
+
+    private static void  rollback(Connection cx, Exception cause){
+        try{
+            cx.rollback();
+        }catch (SQLException e){
+            cause.addSuppressed(e);
+        }
+    }
+    @FunctionalInterface 
+    private interface Operation<T> {
+        T executer(Connection cx) throws SQLException;
+        
+    }
+}

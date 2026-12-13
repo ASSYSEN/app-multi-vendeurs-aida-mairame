@@ -3,6 +3,8 @@ package sn.isep.marketplace.modele;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import sn.isep.marketplace.service.exception.StockInsuffisantException;
+
 public class Offre {
     private Long id;
     private BigDecimal prix;

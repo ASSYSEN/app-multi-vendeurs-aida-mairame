@@ -2,9 +2,9 @@ package sn.isep.marketplace.service;
 
 import sn.isep.marketplace.dao.BoutiqueDao;
 import sn.isep.marketplace.modele.Boutique;
-import sn.isep.marketplace.modele.BoutiqueInvalideException;
 import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.Utilisateur;
+import sn.isep.marketplace.service.exception.BoutiqueInvalideException;
 
 public class BoutiqueService {
 

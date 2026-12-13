@@ -6,10 +6,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import sn.isep.marketplace.modele.Boutique;
-import sn.isep.marketplace.modele.BoutiqueInvalideException;
 import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.StatutBoutique;
 import sn.isep.marketplace.modele.Utilisateur;
+import sn.isep.marketplace.service.exception.BoutiqueInvalideException;
 
 class BoutiqueServiceTest {
 
