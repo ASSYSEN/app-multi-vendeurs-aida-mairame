@@ -37,16 +37,26 @@ public class OffreService {
         Utilisateur vendeur = vendeurConnecte();
         validerOffre(offre);
         return avecTransaction("Impossible de créer l'offre.", cx -> {
-            Boutique boutique = verifierBoutiqueDuVendeur(cx, offre.getBoutiqueId(), vendeur);
+            Boutique boutique;
+            Offre offreAEnregistrer = offre;
+            if (offre.getBoutiqueId() == null) {
+                boutique = boutiqueDao.trouverParProprietaire(cx, vendeur.getId())
+                        .orElseThrow(() -> new BoutiqueInvalideException(
+                                "Vous n'avez pas encore de boutique."));
+                offreAEnregistrer = new Offre(offre.getPrix(), offre.getStockPhysique(),
+                        offre.getSeuilAlerte(), offre.getEtat(), offre.getProduitId(), boutique.getId());
+            } else {
+                boutique = verifierBoutiqueDuVendeur(cx, offre.getBoutiqueId(), vendeur);
+            }
             if (boutique.getStatut() != StatutBoutique.VALIDEE) {
                 throw new BoutiqueInvalideException(
                         "La boutique doit être validée pour publier une offre.");
             }
-            if (dao.existeOffre(cx, offre.getBoutiqueId(), offre.getProduitId(), offre.getEtat())) {
+            if (dao.existeOffre(cx, boutique.getId(), offreAEnregistrer.getProduitId(), offreAEnregistrer.getEtat())) {
                 throw new OffreDejaExistanteException(MESSAGE_DOUBLON);
             }
             try {
-                return dao.enregistrer(cx, offre);
+                return dao.enregistrer(cx, offreAEnregistrer);
             } catch (SQLException e) {
                 if (e.getErrorCode() == 1062) {
                     throw new OffreDejaExistanteException(MESSAGE_DOUBLON);
@@ -140,7 +150,9 @@ public class OffreService {
             throw new OffreInvalideException("Une nouvelle offre ne doit pas avoir d'identifiant.");
         }
         validerId(offre.getProduitId(), "produit");
-        validerId(offre.getBoutiqueId(), "boutique");
+        if (offre.getBoutiqueId() != null) {
+            validerId(offre.getBoutiqueId(), "boutique");
+        }
         if (offre.getEtat() == null) {
             throw new OffreInvalideException("L'état de l'offre est obligatoire.");
         }

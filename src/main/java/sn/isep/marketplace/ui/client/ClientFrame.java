@@ -4,6 +4,8 @@ import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.service.CategorieService;
+import sn.isep.marketplace.service.OffreService;
+import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.client.pages.AccueilPanel;
@@ -18,12 +20,15 @@ import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
 import javax.swing.JPanel;
 import javax.swing.JToggleButton;
 import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.GridLayout;
@@ -45,14 +50,19 @@ public class ClientFrame extends JFrame {
 
     private final UtilisateurService service;
     private final CategorieService categorieService;
+    private final OffreService offreService;
+    private final BoutiqueServiceTemporaire boutiqueService;
     private final Utilisateur utilisateur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
     private final Map<String, JToggleButton> boutonsNavigation = new LinkedHashMap<>();
 
-    public ClientFrame(UtilisateurService service, CategorieService categorieService) {
+    public ClientFrame(UtilisateurService service, CategorieService categorieService,
+                       OffreService offreService, BoutiqueServiceTemporaire boutiqueService) {
         this.service = service;
         this.categorieService = categorieService;
+        this.offreService = offreService;
+        this.boutiqueService = boutiqueService;
         this.utilisateur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.CLIENT)
                 .orElseThrow(() -> new IllegalStateException(
@@ -148,11 +158,7 @@ public class ClientFrame extends JFrame {
         ouvrirBoutique.setBackground(VERT);
         ouvrirBoutique.setFocusPainted(false);
         ouvrirBoutique.setBorder(BorderFactory.createEmptyBorder(10, 16, 10, 16));
-        ouvrirBoutique.addActionListener(e -> JOptionPane.showMessageDialog(
-                this,
-                "La fonctionnalité d’ouverture de boutique sera bientôt disponible.",
-                "Ouvrir une boutique",
-                JOptionPane.INFORMATION_MESSAGE));
+        ouvrirBoutique.addActionListener(e -> afficherFormulaireDemandeBoutique());
         barre.add(titre, BorderLayout.WEST);
         barre.add(ouvrirBoutique, BorderLayout.EAST);
 
@@ -178,10 +184,48 @@ public class ClientFrame extends JFrame {
         });
     }
 
+    private void afficherFormulaireDemandeBoutique() {
+        JTextField nomBoutique = new JTextField();
+        JTextArea description = new JTextArea(4, 24);
+        description.setLineWrap(true);
+        description.setWrapStyleWord(true);
+        JTextField coordonnees = new JTextField();
+
+        JPanel formulaire = new JPanel(new GridLayout(0, 1, 6, 6));
+        formulaire.add(new JLabel("Nom de la boutique :"));
+        formulaire.add(nomBoutique);
+        formulaire.add(new JLabel("Description :"));
+        formulaire.add(new javax.swing.JScrollPane(description));
+        formulaire.add(new JLabel("Coordonnées de reversement :"));
+        formulaire.add(coordonnees);
+
+        int choix = JOptionPane.showConfirmDialog(this, formulaire,
+                "Demander l'ouverture d'une boutique", JOptionPane.OK_CANCEL_OPTION,
+                JOptionPane.PLAIN_MESSAGE);
+        if (choix != JOptionPane.OK_OPTION) {
+            return;
+        }
+
+        try {
+            boutiqueService.demanderOuverture(utilisateur, nomBoutique.getText(),
+                    description.getText(), coordonnees.getText());
+            JOptionPane.showMessageDialog(this,
+                    "Votre demande a été envoyée. Vous pourrez vous connecter comme vendeur après validation par l'administrateur.",
+                    "Demande envoyée", JOptionPane.INFORMATION_MESSAGE);
+        } catch (RuntimeException e) {
+            String message = e.getMessage() == null || e.getMessage().isBlank()
+                    ? "Impossible d'enregistrer la demande."
+                    : e.getMessage();
+            JOptionPane.showMessageDialog(this, message,
+                    "Demande de boutique", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
     private void deconnecter() {
         UtilisateurSession.fermer();
         dispose();
-        AuthFrame connexion = new AuthFrame(service, categorieService);
+        AuthFrame connexion = new AuthFrame(
+                service, categorieService, offreService, boutiqueService);
         connexion.setVisible(true);
     }
 }

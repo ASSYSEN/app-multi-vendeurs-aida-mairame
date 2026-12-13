@@ -4,6 +4,8 @@ import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.service.CategorieService;
+import sn.isep.marketplace.service.OffreService;
+import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.client.pages.MonComptePanel;
@@ -46,14 +48,19 @@ public class VendeurFrame extends JFrame {
 
     private final UtilisateurService service;
     private final CategorieService categorieService;
+    private final OffreService offreService;
+    private final BoutiqueServiceTemporaire boutiqueService;
     private final Utilisateur vendeur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
     private final Map<String, JToggleButton> boutonsNavigation = new LinkedHashMap<>();
 
-    public VendeurFrame(UtilisateurService service, CategorieService categorieService) {
+    public VendeurFrame(UtilisateurService service, CategorieService categorieService,
+                        OffreService offreService, BoutiqueServiceTemporaire boutiqueService) {
         this.service = service;
         this.categorieService = categorieService;
+        this.offreService = offreService;
+        this.boutiqueService = boutiqueService;
         this.vendeur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.VENDEUR)
                 .orElseThrow(() -> new IllegalStateException(
@@ -152,7 +159,7 @@ public class VendeurFrame extends JFrame {
 
         pages.setBackground(FOND);
         pages.add(new TableauDeBordVendeurPanel(), TABLEAU_DE_BORD);
-        pages.add(new MesOffresPanel(), OFFRES);
+        pages.add(new MesOffresPanel(offreService), OFFRES);
         pages.add(new StocksPanel(), STOCKS);
         pages.add(new SousCommandesPanel(), SOUS_COMMANDES);
         pages.add(new RelevePanel(), RELEVE);
@@ -176,7 +183,8 @@ public class VendeurFrame extends JFrame {
     private void deconnecter() {
         UtilisateurSession.fermer();
         dispose();
-        AuthFrame connexion = new AuthFrame(service, categorieService);
+        AuthFrame connexion = new AuthFrame(
+                service, categorieService, offreService, boutiqueService);
         connexion.setVisible(true);
     }
 }

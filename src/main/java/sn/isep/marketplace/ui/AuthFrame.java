@@ -4,6 +4,7 @@ import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.service.CategorieService;
 import sn.isep.marketplace.service.OffreService;
+import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.modele.Role;
 import javax.swing.*;
@@ -19,6 +20,7 @@ public class AuthFrame extends JFrame {
     private final UtilisateurService service;
     private final CategorieService categorieService;
     private final OffreService offreService;
+    private final BoutiqueServiceTemporaire boutiqueService;
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cartes = new JPanel(cardLayout);
 
@@ -36,10 +38,12 @@ public class AuthFrame extends JFrame {
     private JButton boutonConnexion;
     private JButton boutonInscription;
 
-    public AuthFrame(UtilisateurService service, CategorieService categorieService, OffreService offreService) {
+    public AuthFrame(UtilisateurService service, CategorieService categorieService,
+                     OffreService offreService, BoutiqueServiceTemporaire boutiqueService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
+        this.boutiqueService = boutiqueService;
         
         setTitle("LoumaBi — Connexion");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
@@ -172,15 +176,18 @@ public class AuthFrame extends JFrame {
                     Utilisateur utilisateur = get();
                     UtilisateurSession.ouvrir(utilisateur);
                     if (utilisateur.getRole() == Role.CLIENT) {
-                        ClientFrame fenetreClient = new ClientFrame(service, categorieService);
+                        ClientFrame fenetreClient = new ClientFrame(
+                                service, categorieService, offreService, boutiqueService);
                         fenetreClient.setVisible(true);
                         dispose();
                     } else if (utilisateur.getRole() == Role.ADMIN) {
-                        AdminFrame fenetreAdmin = new AdminFrame(service, categorieService);
+                        AdminFrame fenetreAdmin = new AdminFrame(
+                                service, categorieService, offreService, boutiqueService);
                         fenetreAdmin.setVisible(true);
                         dispose();
                     } else if (utilisateur.getRole() == Role.VENDEUR) {
-                        VendeurFrame fenetreVendeur = new VendeurFrame(service, categorieService);
+                        VendeurFrame fenetreVendeur = new VendeurFrame(
+                                service, categorieService, offreService, boutiqueService);
                         fenetreVendeur.setVisible(true);
                         dispose();
                     } else {
