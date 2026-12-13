@@ -3,6 +3,7 @@ package sn.isep.marketplace.ui;
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.service.CategorieService;
+import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.modele.Role;
 import javax.swing.*;
@@ -17,6 +18,7 @@ import sn.isep.marketplace.ui.vendeur.VendeurFrame;
 public class AuthFrame extends JFrame {
     private final UtilisateurService service;
     private final CategorieService categorieService;
+    private final OffreService offreService;
     private final CardLayout cardLayout = new CardLayout();
     private final JPanel cartes = new JPanel(cardLayout);
 
@@ -34,10 +36,11 @@ public class AuthFrame extends JFrame {
     private JButton boutonConnexion;
     private JButton boutonInscription;
 
-    public AuthFrame(UtilisateurService service, CategorieService categorieService) {
+    public AuthFrame(UtilisateurService service, CategorieService categorieService, OffreService offreService) {
         this.service = service;
         this.categorieService = categorieService;
-
+        this.offreService = offreService;
+        
         setTitle("LoumaBi — Connexion");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setSize(420, 430);
