@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import sn.isep.marketplace.service.exception.CommandeInvalideException;
+
 public class Commande {
 
     private static final int DELAI_EXPIRATION_MINUTES = 15; // RG-06

@@ -5,16 +5,17 @@ import java.util.Set;
 public enum StatutSousCommande {
     EN_ATTENTE,
     PAYEE,
+    ANNULEE,
     EN_PREPARATION,
     EXPEDIEE,
     LIVREE;
     public Set<StatutSousCommande> suivantsPossibles() {
     return switch (this) {
-    case EN_ATTENTE -> Set.of(PAYEE);
-    case PAYEE -> Set.of(EN_PREPARATION);
+    case EN_ATTENTE -> Set.of(PAYEE, ANNULEE);
+    case PAYEE -> Set.of(EN_PREPARATION, ANNULEE);
     case EN_PREPARATION-> Set.of(EXPEDIEE);
     case EXPEDIEE-> Set.of(LIVREE);
-    case LIVREE-> Set.of();
+    case ANNULEE, LIVREE-> Set.of();
     
 
 };

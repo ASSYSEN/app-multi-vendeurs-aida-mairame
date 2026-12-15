@@ -8,11 +8,17 @@ import sn.isep.marketplace.dao.CategorieDao;
 import sn.isep.marketplace.dao.CategorieDaoJdbc;
 import sn.isep.marketplace.dao.OffreDao;
 import sn.isep.marketplace.dao.OffreDaoJdbc;
+import sn.isep.marketplace.dao.CommandeDao;
+import sn.isep.marketplace.dao.CommandeDaoJdbc;
+import sn.isep.marketplace.dao.PanierDao;
+import sn.isep.marketplace.dao.PanierDaoJdbc;
 import sn.isep.marketplace.dao.ProduitLectureDaoJdbcTemporaire;
 import sn.isep.marketplace.dao.ProduitLectureDaoTemporaire;
 import sn.isep.marketplace.service.CategorieService;
+import sn.isep.marketplace.service.CommandeService;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.OffreService;
+import sn.isep.marketplace.service.PanierService;
 import sn.isep.marketplace.service.ProduitServiceTemporaire;
 import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.util.ConnexionBd;
@@ -40,9 +46,16 @@ public class Main {
                     new BoutiqueServiceTemporaire(boutiqueLectureDao, dao, db);
             ProduitLectureDaoTemporaire produitDao = new ProduitLectureDaoJdbcTemporaire();
             ProduitServiceTemporaire produitService = new ProduitServiceTemporaire(produitDao, db);
+            PanierDao panierDao = new PanierDaoJdbc();
+            PanierService panierService = new PanierService(
+                    panierDao, offreDao, boutiqueLectureDao, db);
+            CommandeDao commandeDao = new CommandeDaoJdbc();
+            CommandeService commandeService = new CommandeService(panierDao, commandeDao,
+                    offreDao, produitDao, categorieDao, boutiqueLectureDao, db);
             SwingUtilities.invokeLater(() -> {
                 AuthFrame fenetre = new AuthFrame(
-                        service, categorieService, offreService, boutiqueService, produitService);
+                        service, categorieService, offreService, boutiqueService, produitService,
+                        panierService, commandeService);
                 fenetre.setVisible(true);
             });
 

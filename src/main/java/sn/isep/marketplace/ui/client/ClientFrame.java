@@ -7,6 +7,8 @@ import sn.isep.marketplace.service.CategorieService;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.ProduitServiceTemporaire;
+import sn.isep.marketplace.service.PanierService;
+import sn.isep.marketplace.service.CommandeService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.client.pages.AccueilPanel;
@@ -54,6 +56,8 @@ public class ClientFrame extends JFrame {
     private final OffreService offreService;
     private final BoutiqueServiceTemporaire boutiqueService;
     private final ProduitServiceTemporaire produitService;
+    private final PanierService panierService;
+    private final CommandeService commandeService;
     private final Utilisateur utilisateur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
@@ -61,12 +65,15 @@ public class ClientFrame extends JFrame {
 
     public ClientFrame(UtilisateurService service, CategorieService categorieService,
                        OffreService offreService, BoutiqueServiceTemporaire boutiqueService,
-                       ProduitServiceTemporaire produitService) {
+                       ProduitServiceTemporaire produitService, PanierService panierService,
+                       CommandeService commandeService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
         this.boutiqueService = boutiqueService;
         this.produitService = produitService;
+        this.panierService = panierService;
+        this.commandeService = commandeService;
         this.utilisateur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.CLIENT)
                 .orElseThrow(() -> new IllegalStateException(
@@ -168,9 +175,10 @@ public class ClientFrame extends JFrame {
 
         pages.setBackground(FOND);
         pages.add(new AccueilPanel(), ACCUEIL);
-        pages.add(new CataloguePanel(offreService, produitService, boutiqueService), CATALOGUE);
-        pages.add(new PanierPanel(), PANIER);
-        pages.add(new CommandesPanel(), COMMANDES);
+        pages.add(new CataloguePanel(offreService, produitService, boutiqueService, panierService), CATALOGUE);
+        pages.add(new PanierPanel(panierService, commandeService, offreService,
+                produitService, boutiqueService), PANIER);
+        pages.add(new CommandesPanel(commandeService), COMMANDES);
         pages.add(new MonComptePanel(utilisateur), COMPTE);
 
         zone.add(barre, BorderLayout.NORTH);
@@ -229,7 +237,8 @@ public class ClientFrame extends JFrame {
         UtilisateurSession.fermer();
         dispose();
         AuthFrame connexion = new AuthFrame(
-                service, categorieService, offreService, boutiqueService, produitService);
+                service, categorieService, offreService, boutiqueService, produitService,
+                panierService, commandeService);
         connexion.setVisible(true);
     }
 }

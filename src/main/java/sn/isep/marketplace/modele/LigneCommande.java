@@ -3,6 +3,8 @@ package sn.isep.marketplace.modele;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
+import sn.isep.marketplace.service.exception.CommandeInvalideException;
+
 public class LigneCommande {
 
     private Long id;

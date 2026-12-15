@@ -5,12 +5,14 @@ import sn.isep.marketplace.modele.Produit;
 import sn.isep.marketplace.modele.Boutique;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.OffreService;
+import sn.isep.marketplace.service.PanierService;
 import sn.isep.marketplace.service.ProduitServiceTemporaire;
 import sn.isep.marketplace.util.FormateurMontant;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
@@ -33,15 +35,17 @@ public class CataloguePanel extends JPanel {
     private final OffreService offreService;
     private final ProduitServiceTemporaire produitService;
     private final BoutiqueServiceTemporaire boutiqueService;
+    private final PanierService panierService;
     private final JPanel cartes = new JPanel(new GridLayout(0, 3, 14, 14));
     private final JLabel etat = new JLabel(" ");
 
     public CataloguePanel(OffreService offreService, ProduitServiceTemporaire produitService,
-                          BoutiqueServiceTemporaire boutiqueService) {
+                          BoutiqueServiceTemporaire boutiqueService, PanierService panierService) {
         super(new BorderLayout(0, 16));
         this.offreService = offreService;
         this.produitService = produitService;
         this.boutiqueService = boutiqueService;
+        this.panierService = panierService;
         setBackground(FOND);
         setBorder(BorderFactory.createEmptyBorder(30, 32, 30, 32));
 
@@ -154,11 +158,41 @@ public class CataloguePanel extends JPanel {
         JLabel informations = new JLabel(offre.getEtat() + " · " + offre.stockDisponible() + " disponible(s)");
         informations.setForeground(TEXTE_SECONDAIRE);
         pied.add(prix, BorderLayout.NORTH);
-        pied.add(informations, BorderLayout.CENTER);
+        JPanel piedDetails = new JPanel(new BorderLayout(0, 5));
+        piedDetails.setOpaque(false);
+        piedDetails.add(informations, BorderLayout.NORTH);
+        JButton ajouter = new JButton("Ajouter au panier");
+        ajouter.addActionListener(e -> ajouterAuPanier(offre));
+        piedDetails.add(ajouter, BorderLayout.SOUTH);
+        pied.add(piedDetails, BorderLayout.CENTER);
 
         carte.add(nom, BorderLayout.NORTH);
         carte.add(details, BorderLayout.CENTER);
         carte.add(pied, BorderLayout.SOUTH);
         return carte;
+    }
+
+    private void ajouterAuPanier(Offre offre) {
+        String saisie = JOptionPane.showInputDialog(this,
+                "Quantité à ajouter (" + offre.stockDisponible() + " disponible(s)) :", "1");
+        if (saisie == null) {
+            return;
+        }
+        try {
+            int quantite = Integer.parseInt(saisie.trim());
+            panierService.ajouterOffre(offre.getId(), quantite);
+            etat.setText("Offre ajoutée au panier.");
+            recharger();
+        } catch (NumberFormatException e) {
+            afficherErreur("Saisissez une quantité entière positive.");
+        } catch (RuntimeException e) {
+            afficherErreur(e.getMessage() == null || e.getMessage().isBlank()
+                    ? "Impossible d'ajouter cette offre au panier."
+                    : e.getMessage());
+        }
+    }
+
+    private void afficherErreur(String message) {
+        JOptionPane.showMessageDialog(this, message, "Panier", JOptionPane.ERROR_MESSAGE);
     }
 }

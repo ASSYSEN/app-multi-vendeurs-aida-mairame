@@ -6,6 +6,8 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+import sn.isep.marketplace.service.exception.CommandeInvalideException;
+
 public class SousCommande {
 
     private Long id;
