@@ -6,6 +6,7 @@ import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.service.CategorieService;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
+import sn.isep.marketplace.service.ProduitServiceTemporaire;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.admin.pages.BoutiquesPanel;
@@ -49,17 +50,20 @@ public class AdminFrame extends JFrame {
     private final CategorieService categorieService;
     private final OffreService offreService;
     private final BoutiqueServiceTemporaire boutiqueService;
+    private final ProduitServiceTemporaire produitService;
     private final Utilisateur administrateur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
     private final Map<String, JToggleButton> boutonsNavigation = new LinkedHashMap<>();
 
     public AdminFrame(UtilisateurService service, CategorieService categorieService,
-                      OffreService offreService, BoutiqueServiceTemporaire boutiqueService) {
+                      OffreService offreService, BoutiqueServiceTemporaire boutiqueService,
+                      ProduitServiceTemporaire produitService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
         this.boutiqueService = boutiqueService;
+        this.produitService = produitService;
         this.administrateur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.ADMIN)
                 .orElseThrow(() -> new IllegalStateException(
@@ -183,7 +187,7 @@ public class AdminFrame extends JFrame {
         UtilisateurSession.fermer();
         dispose();
         AuthFrame connexion = new AuthFrame(
-                service, categorieService, offreService, boutiqueService);
+                service, categorieService, offreService, boutiqueService, produitService);
         connexion.setVisible(true);
     }
 }

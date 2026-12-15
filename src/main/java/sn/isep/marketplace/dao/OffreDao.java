@@ -19,6 +19,8 @@ public interface OffreDao {
 
     List<Offre> listerParProduit(Connection cx, Long produitId) throws SQLException;
 
+    List<Offre> listerDisponibles(Connection cx) throws SQLException;
+
     boolean existeOffre(Connection cx, Long boutiqueId, Long produitId, EtatOffre etat)
             throws SQLException;
 

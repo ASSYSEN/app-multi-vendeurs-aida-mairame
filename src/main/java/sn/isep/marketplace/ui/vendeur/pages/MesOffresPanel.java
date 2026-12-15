@@ -2,18 +2,25 @@ package sn.isep.marketplace.ui.vendeur.pages;
 
 import sn.isep.marketplace.modele.EtatOffre;
 import sn.isep.marketplace.modele.Offre;
+import sn.isep.marketplace.modele.Produit;
 import sn.isep.marketplace.service.OffreService;
+import sn.isep.marketplace.service.ProduitServiceTemporaire;
+import sn.isep.marketplace.util.FormateurMontant;
 
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.DefaultListCellRenderer;
 import javax.swing.JLabel;
+import javax.swing.JList;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.table.DefaultTableModel;
+import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.BorderLayout;
+import java.awt.Component;
 import java.awt.FlowLayout;
 import java.awt.GridLayout;
 import java.math.BigDecimal;
@@ -23,6 +30,7 @@ import java.util.Map;
 
 public class MesOffresPanel extends VendeurPagePanel {
     private final OffreService offreService;
+    private final ProduitServiceTemporaire produitService;
     private final DefaultTableModel modele = new DefaultTableModel(
             new String[]{"ID", "ID produit", "Prix", "État", "Stock disponible", "Seuil d'alerte", "Statut"}, 0) {
         @Override
@@ -34,9 +42,10 @@ public class MesOffresPanel extends VendeurPagePanel {
     private final JLabel etat = creerEtat("Chargement des offres…");
     private final Map<Long, Offre> offresParId = new HashMap<>();
 
-    public MesOffresPanel(OffreService offreService) {
+    public MesOffresPanel(OffreService offreService, ProduitServiceTemporaire produitService) {
         super("Mes offres", "Publiez et gérez les offres de votre boutique.");
         this.offreService = offreService;
+        this.produitService = produitService;
 
         JPanel contenu = new JPanel(new BorderLayout(0, 12));
         contenu.setOpaque(false);
@@ -64,6 +73,16 @@ public class MesOffresPanel extends VendeurPagePanel {
         tableau.setAutoCreateRowSorter(true);
         tableau.getTableHeader().setReorderingAllowed(false);
         tableau.removeColumn(tableau.getColumnModel().getColumn(0));
+        tableau.getColumnModel().getColumn(1).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override
+            protected void setValue(Object valeur) {
+                if (valeur instanceof BigDecimal montant) {
+                    setText(FormateurMontant.formater(montant));
+                } else {
+                    super.setValue(valeur);
+                }
+            }
+        });
 
         contenu.add(actions, BorderLayout.NORTH);
         contenu.add(new JScrollPane(tableau), BorderLayout.CENTER);
@@ -73,18 +92,41 @@ public class MesOffresPanel extends VendeurPagePanel {
     }
 
     private void afficherFormulaireCreation() {
-        JTextField idProduit = new JTextField();
+        List<Produit> produits;
+        try {
+            produits = produitService.listerTous();
+        } catch (RuntimeException e) {
+            afficherErreur(messageErreur(e));
+            return;
+        }
+        if (produits.isEmpty()) {
+            afficherErreur("Aucun produit n'est encore enregistré. Ajoutez d'abord des produits au catalogue.");
+            return;
+        }
+
+        JComboBox<Produit> produitSelectionne = new JComboBox<>(produits.toArray(new Produit[0]));
+        produitSelectionne.setRenderer(new DefaultListCellRenderer() {
+            @Override
+            public Component getListCellRendererComponent(JList<?> liste, Object valeur,
+                    int index, boolean selectionne, boolean focus) {
+                super.getListCellRendererComponent(liste, valeur, index, selectionne, focus);
+                if (valeur instanceof Produit produit) {
+                    setText(produit.getNom() + " (ID " + produit.getId() + ")");
+                }
+                return this;
+            }
+        });
         JTextField prix = new JTextField();
         JTextField stock = new JTextField();
         JTextField seuil = new JTextField("0");
         JComboBox<EtatOffre> etatOffre = new JComboBox<>(EtatOffre.values());
 
         JPanel formulaire = new JPanel(new GridLayout(0, 2, 8, 8));
-        formulaire.add(new JLabel("ID du produit (PhpMyAdmin) :"));
-        formulaire.add(idProduit);
-        formulaire.add(new JLabel("Prix (ex. 12500.00) :"));
+        formulaire.add(new JLabel("Produit :"));
+        formulaire.add(produitSelectionne);
+        formulaire.add(new JLabel("Prix en FCFA (ex. 12500) :"));
         formulaire.add(prix);
-        formulaire.add(new JLabel("Stock physique :"));
+        formulaire.add(new JLabel("Stock  :"));
         formulaire.add(stock);
         formulaire.add(new JLabel("Seuil d'alerte :"));
         formulaire.add(seuil);
@@ -98,7 +140,11 @@ public class MesOffresPanel extends VendeurPagePanel {
         }
 
         try {
-            Long produitId = Long.parseLong(idProduit.getText().trim());
+            Produit produit = (Produit) produitSelectionne.getSelectedItem();
+            if (produit == null) {
+                afficherErreur("Sélectionnez un produit.");
+                return;
+            }
             BigDecimal prixSaisi = new BigDecimal(prix.getText().trim().replace(',', '.'));
             int stockSaisi = Integer.parseInt(stock.getText().trim());
             int seuilSaisi = Integer.parseInt(seuil.getText().trim());
@@ -106,12 +152,12 @@ public class MesOffresPanel extends VendeurPagePanel {
 
             // Le service retrouve et vérifie la boutique du vendeur connecté.
             Offre nouvelleOffre = new Offre(prixSaisi, stockSaisi, seuilSaisi,
-                    etatSaisi, produitId, null);
+                    etatSaisi, produit.getId(), null);
             offreService.creer(nouvelleOffre);
             etat.setText("Offre créée.");
             rechargerOffres();
         } catch (NumberFormatException e) {
-            afficherErreur("Saisissez un ID, un prix, un stock et un seuil au format valide.");
+            afficherErreur("Saisissez un prix, un stock et un seuil au format valide.");
         } catch (RuntimeException e) {
             afficherErreur(messageErreur(e));
         }
@@ -124,7 +170,8 @@ public class MesOffresPanel extends VendeurPagePanel {
             return;
         }
 
-        String valeur = JOptionPane.showInputDialog(this, "Nouveau prix :", offre.getPrix());
+        String valeur = JOptionPane.showInputDialog(this,
+                "Nouveau prix en FCFA (actuel : " + FormateurMontant.formater(offre.getPrix()) + ") :", "");
         if (valeur == null) {
             return;
         }

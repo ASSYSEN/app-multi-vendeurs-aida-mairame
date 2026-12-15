@@ -101,6 +101,15 @@ public class OffreService {
 
     }
 
+    /** Offres visibles au catalogue : boutique validée, offre active et stock disponible. */
+    public List<Offre> listerOffresDisponibles() {
+        Utilisateur utilisateur = UtilisateurSession.getUtilisateurConnecte().orElse(null);
+        if (utilisateur == null || !utilisateur.getRole().peutAcheter()) {
+            throw new AccesInterditException("Connectez-vous avec un compte autorisé à acheter.");
+        }
+        return avecConnexion("Impossible de récupérer les offres disponibles.", dao::listerDisponibles);
+    }
+
     private void changerActivation(Long id, boolean actif) {
         Utilisateur vendeur = vendeurConnecte();
         validerId(id, "offre");

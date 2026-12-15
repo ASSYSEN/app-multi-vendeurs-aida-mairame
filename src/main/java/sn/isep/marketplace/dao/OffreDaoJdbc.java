@@ -130,6 +130,22 @@ public class OffreDaoJdbc implements OffreDao {
     }
 
     @Override
+    public List<Offre> listerDisponibles(Connection cx) throws SQLException {
+        String requete = "SELECT " + COLONNES_OFFRE + " FROM offre "
+                + "WHERE actif = TRUE AND stock_physique > stock_reserve "
+                + "AND id_boutique IN (SELECT id_boutique FROM boutique WHERE statut = 'VALIDEE') "
+                + "ORDER BY date_creation DESC, id_offre";
+        List<Offre> offres = new ArrayList<>();
+        try (PreparedStatement pstmt = cx.prepareStatement(requete);
+             ResultSet rs = pstmt.executeQuery()) {
+            while (rs.next()) {
+                offres.add(construireOffre(rs));
+            }
+        }
+        return offres;
+    }
+
+    @Override
     public boolean existeOffre(Connection cx, Long boutiqueId, Long produitId, EtatOffre etat)
             throws SQLException {
         String requete = "SELECT 1 FROM offre "

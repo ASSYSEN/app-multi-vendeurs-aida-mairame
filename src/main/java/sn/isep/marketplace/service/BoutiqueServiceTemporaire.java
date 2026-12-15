@@ -14,6 +14,7 @@ import sn.isep.marketplace.util.ConnexionBd;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
+import java.util.Optional;
 
 /** Service provisoire pour gérer les demandes d'ouverture et leur validation. */
 public class BoutiqueServiceTemporaire {
@@ -68,6 +69,13 @@ public class BoutiqueServiceTemporaire {
         }
         return avecConnexion("Impossible de récupérer les demandes de boutique.",
                 cx -> boutiqueDao.listerParStatut(cx, StatutBoutique.EN_ATTENTE, page, taille));
+    }
+
+    /** Recherche une boutique par son identifiant pour enrichir les offres affichées. */
+    public Optional<Boutique> trouverParId(Long idBoutique) {
+        validerIdBoutique(idBoutique);
+        return avecConnexion("Impossible de récupérer la boutique.",
+                cx -> boutiqueDao.trouverParId(cx, idBoutique));
     }
 
     /** Valide une demande en attente et fait passer son propriétaire au rôle VENDEUR. */
