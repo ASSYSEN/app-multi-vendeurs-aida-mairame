@@ -74,7 +74,7 @@ public class Boutique {
         this.description=description;
     }
 
-    public void setcoordonneesReversement(String coordonneesReversement){
+    public void setCoordonneesReversement(String coordonneesReversement){
         this.coordonneesReversement=coordonneesReversement;
     }
     public void setTauxCommission(BigDecimal tauxCommission) {
@@ -98,7 +98,7 @@ public class Boutique {
 
     public void reactiverBoutique(){
         if(statut != StatutBoutique.SUSPENDUE){
-            throw new BoutiqueInvalideException("On ne peut quand même pas réactiver une boutique qui n'est pas suspendue");
+            throw new BoutiqueInvalideException("Seule une boutique suspendue peut être réactivée.");
         } 
         statut=StatutBoutique.VALIDEE;
     }
