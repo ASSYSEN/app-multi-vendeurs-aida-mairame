@@ -16,6 +16,10 @@ import sn.isep.marketplace.dao.ProduitDao;
 import sn.isep.marketplace.dao.ProduitDaoJdbc;
 import sn.isep.marketplace.dao.AdresseLivraisonDao;
 import sn.isep.marketplace.dao.AdresseLivraisonDaoJdbc;
+import sn.isep.marketplace.dao.PaiementDao;
+import sn.isep.marketplace.dao.PaiementDaoJdbc;
+import sn.isep.marketplace.dao.MouvementStockDao;
+import sn.isep.marketplace.dao.MouvementStockDaoJdbc;
 import sn.isep.marketplace.dao.ProduitLectureDaoJdbcTemporaire;
 import sn.isep.marketplace.dao.ProduitLectureDaoTemporaire;
 import sn.isep.marketplace.service.CategorieService;
@@ -26,18 +30,33 @@ import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.PanierService;
 import sn.isep.marketplace.service.ProduitService;
 import sn.isep.marketplace.service.UtilisateurService;
+import sn.isep.marketplace.service.PaiementService;
+import sn.isep.marketplace.service.SimulateurPaiement;
 import sn.isep.marketplace.util.ConnexionBd;
 import sn.isep.marketplace.ui.AuthFrame;
 
 import javax.swing.JOptionPane;
 import javax.swing.SwingUtilities;
 import java.io.IOException;
+import java.io.InputStream;
+import java.util.Locale;
+import java.util.Properties;
 
 public class Main {
     public static void main(String[] args) {
         try {
             ConnexionBd db =
                     ConnexionBd.chargerProperties("config.properties");
+            Properties configuration = new Properties();
+            try (InputStream flux = Main.class.getClassLoader().getResourceAsStream("config.properties")) {
+                if (flux == null) throw new IOException("Fichier introuvable : config.properties");
+                configuration.load(flux);
+            }
+            String simulation = configuration.getProperty("paiement.simulation", "ACCEPTER")
+                    .trim().toUpperCase(Locale.ROOT);
+            if (!simulation.equals("ACCEPTER") && !simulation.equals("REFUSER")) {
+                throw new IOException("paiement.simulation doit valoir ACCEPTER ou REFUSER.");
+            }
 
             UtilisateurDao dao = new UtilisateurDaoJdbc();
             UtilisateurService service =
@@ -61,10 +80,14 @@ public class Main {
                     offreDao, produitDao, categorieDao, boutiqueLectureDao, db);
             AdresseLivraisonDao adresseLivraisonDao = new AdresseLivraisonDaoJdbc();
             AdresseLivraisonService adresseLivraisonService = new AdresseLivraisonService(adresseLivraisonDao, db);
+            PaiementDao paiementDao = new PaiementDaoJdbc();
+            MouvementStockDao mouvementStockDao = new MouvementStockDaoJdbc();
+            PaiementService paiementService = new PaiementService(paiementDao, commandeDao, offreDao,
+                    mouvementStockDao, new SimulateurPaiement(simulation.equals("ACCEPTER")), db);
             SwingUtilities.invokeLater(() -> {
                 AuthFrame fenetre = new AuthFrame(
                         service, categorieService, offreService, boutiqueService, produitService,
-                        panierService, commandeService, adresseLivraisonService);
+                        panierService, commandeService, adresseLivraisonService, paiementService);
                 fenetre.setVisible(true);
             });
 

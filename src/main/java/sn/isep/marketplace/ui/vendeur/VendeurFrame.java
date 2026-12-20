@@ -10,6 +10,7 @@ import sn.isep.marketplace.service.ProduitService;
 import sn.isep.marketplace.service.PanierService;
 import sn.isep.marketplace.service.CommandeService;
 import sn.isep.marketplace.service.AdresseLivraisonService;
+import sn.isep.marketplace.service.PaiementService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.client.pages.MonComptePanel;
@@ -58,15 +59,18 @@ public class VendeurFrame extends JFrame {
     private final PanierService panierService;
     private final CommandeService commandeService;
     private final AdresseLivraisonService adresseLivraisonService;
+    private final PaiementService paiementService;
     private final Utilisateur vendeur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
     private final Map<String, JToggleButton> boutonsNavigation = new LinkedHashMap<>();
+    private SousCommandesPanel sousCommandesPanel;
 
     public VendeurFrame(UtilisateurService service, CategorieService categorieService,
                         OffreService offreService, BoutiqueServiceTemporaire boutiqueService,
                         ProduitService produitService, PanierService panierService,
-                        CommandeService commandeService, AdresseLivraisonService adresseLivraisonService) {
+                        CommandeService commandeService, AdresseLivraisonService adresseLivraisonService,
+                        PaiementService paiementService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
@@ -75,6 +79,7 @@ public class VendeurFrame extends JFrame {
         this.panierService = panierService;
         this.commandeService = commandeService;
         this.adresseLivraisonService = adresseLivraisonService;
+        this.paiementService = paiementService;
         this.vendeur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.VENDEUR)
                 .orElseThrow(() -> new IllegalStateException(
@@ -175,7 +180,8 @@ public class VendeurFrame extends JFrame {
         pages.add(new TableauDeBordVendeurPanel(), TABLEAU_DE_BORD);
         pages.add(new MesOffresPanel(offreService, produitService, categorieService), OFFRES);
         pages.add(new StocksPanel(offreService, produitService), STOCKS);
-        pages.add(new SousCommandesPanel(), SOUS_COMMANDES);
+        sousCommandesPanel = new SousCommandesPanel(commandeService);
+        pages.add(sousCommandesPanel, SOUS_COMMANDES);
         pages.add(new RelevePanel(), RELEVE);
         pages.add(new MonComptePanel(vendeur), COMPTE);
 
@@ -186,6 +192,9 @@ public class VendeurFrame extends JFrame {
 
     private void afficherPage(String nomPage) {
         pagesLayout.show(pages, nomPage);
+        if (SOUS_COMMANDES.equals(nomPage) && sousCommandesPanel != null) {
+            sousCommandesPanel.recharger();
+        }
         boutonsNavigation.forEach((nom, bouton) -> {
             boolean actif = nom.equals(nomPage);
             bouton.setSelected(actif);
@@ -199,7 +208,7 @@ public class VendeurFrame extends JFrame {
         dispose();
         AuthFrame connexion = new AuthFrame(
                 service, categorieService, offreService, boutiqueService, produitService,
-                panierService, commandeService, adresseLivraisonService);
+                panierService, commandeService, adresseLivraisonService, paiementService);
         connexion.setVisible(true);
     }
 }

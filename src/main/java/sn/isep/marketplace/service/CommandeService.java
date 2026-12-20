@@ -17,6 +17,7 @@ import sn.isep.marketplace.modele.Produit;
 import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.StatutBoutique;
 import sn.isep.marketplace.modele.SousCommande;
+import sn.isep.marketplace.modele.SousCommandeVendeur;
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.exception.AccesDonneesException;
 import sn.isep.marketplace.service.exception.AccesInterditException;
@@ -41,7 +42,7 @@ import java.util.Optional;
 
 /** Création transactionnelle des commandes à partir du panier client. */
 public class CommandeService {
-    private static final BigDecimal TAUX_ZERO = BigDecimal.ZERO.setScale(4);
+    private static final BigDecimal TAUX_DEFAUT = new BigDecimal("0.10");
     private static final int TAILLE_MAX_HISTORIQUE = 50;
 
     private final PanierDao panierDao;
@@ -130,6 +131,23 @@ public class CommandeService {
         });
     }
 
+    /** Historique vendeur, toujours limité à la boutique du compte connecté. */
+    public List<SousCommandeVendeur> listerMesSousCommandes(int page, int taille) {
+        Utilisateur vendeur = vendeurConnecte();
+        if (page < 0 || taille <= 0) {
+            throw new CommandeInvalideException("La page doit être positive ou nulle et la taille positive.");
+        }
+        int tailleDemandee = Math.min(taille, TAILLE_MAX_HISTORIQUE);
+        return avecTransaction("Impossible de récupérer les sous-commandes de votre boutique.", cx -> {
+            Boutique boutique = boutiqueDao.trouverParProprietaire(cx, vendeur.getId())
+                    .orElseThrow(() -> new BoutiqueInvalideException("Votre boutique est introuvable."));
+            if (boutique.getStatut() != StatutBoutique.VALIDEE) {
+                throw new BoutiqueInvalideException("Votre boutique n'est pas validée.");
+            }
+            return commandeDao.listerSousCommandesParBoutique(cx, boutique.getId(), page, tailleDemandee);
+        });
+    }
+
     private void validerOffreCommandable(Connection cx, Offre offre, int quantite) throws SQLException {
         if (!offre.isActif()) {
             throw new CommandeInvalideException("Une offre de votre panier n'est plus active.");
@@ -147,10 +165,10 @@ public class CommandeService {
     }
 
     /** Le taux boutique personnalisé prime ; sinon on applique celui de la catégorie, ou zéro. */
-    private static BigDecimal determinerTauxCommission(Boutique boutique, Categorie categorie) {
+    static BigDecimal determinerTauxCommission(Boutique boutique, Categorie categorie) {
         BigDecimal taux = boutique.getTauxCommission() != null
                 ? boutique.getTauxCommission()
-                : categorie.getTauxCommission() != null ? categorie.getTauxCommission() : TAUX_ZERO;
+                : categorie.getTauxCommission() != null ? categorie.getTauxCommission() : TAUX_DEFAUT;
         if (taux.compareTo(BigDecimal.ZERO) < 0 || taux.compareTo(BigDecimal.ONE) > 0) {
             throw new CommandeInvalideException("Le taux de commission configuré est invalide.");
         }
@@ -217,6 +235,14 @@ public class CommandeService {
         Utilisateur utilisateur = UtilisateurSession.getUtilisateurConnecte().orElse(null);
         if (utilisateur == null || utilisateur.getId() == null || utilisateur.getRole() != Role.CLIENT) {
             throw new AccesInterditException("Connectez-vous avec un compte client pour commander.");
+        }
+        return utilisateur;
+    }
+
+    private static Utilisateur vendeurConnecte() {
+        Utilisateur utilisateur = UtilisateurSession.getUtilisateurConnecte().orElse(null);
+        if (utilisateur == null || utilisateur.getId() == null || utilisateur.getRole() != Role.VENDEUR) {
+            throw new AccesInterditException("Connectez-vous avec un compte vendeur pour consulter les sous-commandes.");
         }
         return utilisateur;
     }
