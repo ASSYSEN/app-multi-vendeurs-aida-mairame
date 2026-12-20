@@ -64,6 +64,7 @@ public class VendeurFrame extends JFrame {
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
     private final Map<String, JToggleButton> boutonsNavigation = new LinkedHashMap<>();
+    private SousCommandesPanel sousCommandesPanel;
 
     public VendeurFrame(UtilisateurService service, CategorieService categorieService,
                         OffreService offreService, BoutiqueServiceTemporaire boutiqueService,
@@ -179,7 +180,8 @@ public class VendeurFrame extends JFrame {
         pages.add(new TableauDeBordVendeurPanel(), TABLEAU_DE_BORD);
         pages.add(new MesOffresPanel(offreService, produitService, categorieService), OFFRES);
         pages.add(new StocksPanel(offreService, produitService), STOCKS);
-        pages.add(new SousCommandesPanel(), SOUS_COMMANDES);
+        sousCommandesPanel = new SousCommandesPanel(commandeService);
+        pages.add(sousCommandesPanel, SOUS_COMMANDES);
         pages.add(new RelevePanel(), RELEVE);
         pages.add(new MonComptePanel(vendeur), COMPTE);
 
@@ -190,6 +192,9 @@ public class VendeurFrame extends JFrame {
 
     private void afficherPage(String nomPage) {
         pagesLayout.show(pages, nomPage);
+        if (SOUS_COMMANDES.equals(nomPage) && sousCommandesPanel != null) {
+            sousCommandesPanel.recharger();
+        }
         boutonsNavigation.forEach((nom, bouton) -> {
             boolean actif = nom.equals(nomPage);
             bouton.setSelected(actif);

@@ -19,6 +19,7 @@ import sn.isep.marketplace.modele.LigneCommande;
 import sn.isep.marketplace.modele.SousCommande;
 import sn.isep.marketplace.modele.StatutCommande;
 import sn.isep.marketplace.modele.StatutSousCommande;
+import sn.isep.marketplace.modele.SousCommandeVendeur;
 
 public class CommandeDaoJdbc implements CommandeDao {
 
@@ -207,6 +208,44 @@ public class CommandeDaoJdbc implements CommandeDao {
                     commandes.add(construireCommande(rs));
                 }
                 return commandes;
+            }
+        }
+    }
+
+    @Override
+    public List<SousCommandeVendeur> listerSousCommandesParBoutique(Connection cx, Long idBoutique,
+                                                                    int page, int taille) throws SQLException {
+        int limite = Math.min(taille, TAILLE_MAX);
+        int decalage = page * limite;
+        List<SousCommandeVendeur> sousCommandes = new ArrayList<>();
+        String req = "SELECT sc.id_sous_commande, c.id_commande, sc.date_creation, u.nom AS nom_client, "
+                + "c.livraison_destinataire, c.livraison_ville, c.livraison_quartier, "
+                + "sc.sous_total, sc.statut, "
+                + "(SELECT GROUP_CONCAT(CONCAT(p.nom, ' × ', lc.quantite) "
+                + "ORDER BY lc.id_ligne_commande SEPARATOR ' · ') "
+                + "FROM ligne_commande lc JOIN offre o ON o.id_offre = lc.id_offre "
+                + "JOIN produit p ON p.id_produit = o.id_produit "
+                + "WHERE lc.id_sous_commande = sc.id_sous_commande) AS articles "
+                + "FROM sous_commande sc "
+                + "JOIN commande c ON c.id_commande = sc.id_commande "
+                + "JOIN utilisateur u ON u.id_utilisateur = c.id_utilisateur "
+                + "WHERE sc.id_boutique = ? "
+                + "ORDER BY sc.date_creation DESC, sc.id_sous_commande DESC LIMIT ? OFFSET ?";
+        try (PreparedStatement pstmt = cx.prepareStatement(req)) {
+            pstmt.setLong(1, idBoutique);
+            pstmt.setInt(2, limite);
+            pstmt.setInt(3, decalage);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                while (rs.next()) {
+                    sousCommandes.add(new SousCommandeVendeur(rs.getLong("id_sous_commande"),
+                            rs.getLong("id_commande"), rs.getTimestamp("date_creation").toLocalDateTime(),
+                            rs.getString("nom_client"), rs.getString("articles"),
+                            rs.getString("livraison_destinataire"),
+                            rs.getString("livraison_ville"), rs.getString("livraison_quartier"),
+                            rs.getBigDecimal("sous_total"),
+                            StatutSousCommande.valueOf(rs.getString("statut"))));
+                }
+                return sousCommandes;
             }
         }
     }

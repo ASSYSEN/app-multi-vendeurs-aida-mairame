@@ -7,6 +7,7 @@ import java.util.List;
 import java.util.Optional;
 
 import sn.isep.marketplace.modele.Commande;
+import sn.isep.marketplace.modele.SousCommandeVendeur;
 
 public interface CommandeDao {
 
@@ -22,6 +23,10 @@ public interface CommandeDao {
     // Historique du client, paginé : en-têtes seulement, sans sous-commandes
     List<Commande> listerParUtilisateur(Connection cx, Long idUtilisateur,
                                         int page, int taille) throws SQLException;
+
+    /** Historique des sous-commandes destinées à une boutique vendeur. */
+    List<SousCommandeVendeur> listerSousCommandesParBoutique(Connection cx, Long idBoutique,
+                                                              int page, int taille) throws SQLException;
 
     // Sauvegarde le statut de la commande et de chacune de ses sous-commandes
     void mettreAJourStatuts(Connection cx, Commande commande) throws SQLException;
