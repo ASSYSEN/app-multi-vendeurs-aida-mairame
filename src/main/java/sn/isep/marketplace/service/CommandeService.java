@@ -41,7 +41,7 @@ import java.util.Optional;
 
 /** Création transactionnelle des commandes à partir du panier client. */
 public class CommandeService {
-    private static final BigDecimal TAUX_ZERO = BigDecimal.ZERO.setScale(4);
+    private static final BigDecimal TAUX_DEFAUT = new BigDecimal("0.1000");
     private static final int TAILLE_MAX_HISTORIQUE = 50;
 
     private final PanierDao panierDao;
@@ -147,10 +147,10 @@ public class CommandeService {
     }
 
     /** Le taux boutique personnalisé prime ; sinon on applique celui de la catégorie, ou zéro. */
-    private static BigDecimal determinerTauxCommission(Boutique boutique, Categorie categorie) {
+    static BigDecimal determinerTauxCommission(Boutique boutique, Categorie categorie) {
         BigDecimal taux = boutique.getTauxCommission() != null
                 ? boutique.getTauxCommission()
-                : categorie.getTauxCommission() != null ? categorie.getTauxCommission() : TAUX_ZERO;
+                : categorie.getTauxCommission() != null ? categorie.getTauxCommission() : TAUX_DEFAUT;
         if (taux.compareTo(BigDecimal.ZERO) < 0 || taux.compareTo(BigDecimal.ONE) > 0) {
             throw new CommandeInvalideException("Le taux de commission configuré est invalide.");
         }

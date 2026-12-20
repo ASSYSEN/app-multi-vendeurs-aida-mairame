@@ -16,6 +16,9 @@ public interface CommandeDao {
     // Charge la commande avec ses sous-commandes et leurs lignes (3 requêtes)
     Optional<Commande> trouverParId(Connection cx, Long id) throws SQLException;
 
+    /** Charge et verrouille une commande pendant la transaction courante. */
+    Optional<Commande> verrouillerParId(Connection cx, Long id) throws SQLException;
+
     // Historique du client, paginé : en-têtes seulement, sans sous-commandes
     List<Commande> listerParUtilisateur(Connection cx, Long idUtilisateur,
                                         int page, int taille) throws SQLException;

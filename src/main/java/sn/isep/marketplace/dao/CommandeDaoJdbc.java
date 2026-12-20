@@ -178,6 +178,18 @@ public class CommandeDaoJdbc implements CommandeDao {
     }
 
     @Override
+    public Optional<Commande> verrouillerParId(Connection cx, Long id) throws SQLException {
+        String requete = "SELECT id_commande FROM commande WHERE id_commande = ? FOR UPDATE";
+        try (PreparedStatement pstmt = cx.prepareStatement(requete)) {
+            pstmt.setLong(1, id);
+            try (ResultSet rs = pstmt.executeQuery()) {
+                if (!rs.next()) return Optional.empty();
+            }
+        }
+        return trouverParId(cx, id);
+    }
+
+    @Override
     public List<Commande> listerParUtilisateur(Connection cx, Long idUtilisateur,
                                                int page, int taille) throws SQLException {
         int limite = Math.min(taille, TAILLE_MAX);
