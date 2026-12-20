@@ -9,6 +9,7 @@ import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.ProduitServiceTemporaire;
 import sn.isep.marketplace.service.PanierService;
 import sn.isep.marketplace.service.CommandeService;
+import sn.isep.marketplace.service.AdresseLivraisonService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.client.pages.AccueilPanel;
@@ -16,6 +17,7 @@ import sn.isep.marketplace.ui.client.pages.CataloguePanel;
 import sn.isep.marketplace.ui.client.pages.CommandesPanel;
 import sn.isep.marketplace.ui.client.pages.MonComptePanel;
 import sn.isep.marketplace.ui.client.pages.PanierPanel;
+import sn.isep.marketplace.ui.client.pages.AdressesPanel;
 
 import javax.swing.BorderFactory;
 import javax.swing.ButtonGroup;
@@ -49,6 +51,7 @@ public class ClientFrame extends JFrame {
     private static final String CATALOGUE = "Catalogue";
     private static final String PANIER = "Mon panier";
     private static final String COMMANDES = "Mes commandes";
+    private static final String ADRESSES = "Mes adresses";
     private static final String COMPTE = "Mon compte";
 
     private final UtilisateurService service;
@@ -58,6 +61,7 @@ public class ClientFrame extends JFrame {
     private final ProduitServiceTemporaire produitService;
     private final PanierService panierService;
     private final CommandeService commandeService;
+    private final AdresseLivraisonService adresseLivraisonService;
     private final Utilisateur utilisateur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
@@ -66,7 +70,7 @@ public class ClientFrame extends JFrame {
     public ClientFrame(UtilisateurService service, CategorieService categorieService,
                        OffreService offreService, BoutiqueServiceTemporaire boutiqueService,
                        ProduitServiceTemporaire produitService, PanierService panierService,
-                       CommandeService commandeService) {
+                       CommandeService commandeService, AdresseLivraisonService adresseLivraisonService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
@@ -74,6 +78,7 @@ public class ClientFrame extends JFrame {
         this.produitService = produitService;
         this.panierService = panierService;
         this.commandeService = commandeService;
+        this.adresseLivraisonService = adresseLivraisonService;
         this.utilisateur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.CLIENT)
                 .orElseThrow(() -> new IllegalStateException(
@@ -118,6 +123,7 @@ public class ClientFrame extends JFrame {
         ajouterBoutonMenu(navigation, groupe, CATALOGUE);
         ajouterBoutonMenu(navigation, groupe, PANIER);
         ajouterBoutonMenu(navigation, groupe, COMMANDES);
+        ajouterBoutonMenu(navigation, groupe, ADRESSES);
         ajouterBoutonMenu(navigation, groupe, COMPTE);
 
         JPanel bas = new JPanel(new BorderLayout(0, 10));
@@ -177,8 +183,9 @@ public class ClientFrame extends JFrame {
         pages.add(new AccueilPanel(), ACCUEIL);
         pages.add(new CataloguePanel(offreService, produitService, boutiqueService, panierService), CATALOGUE);
         pages.add(new PanierPanel(panierService, commandeService, offreService,
-                produitService, boutiqueService), PANIER);
+                produitService, boutiqueService, adresseLivraisonService), PANIER);
         pages.add(new CommandesPanel(commandeService), COMMANDES);
+        pages.add(new AdressesPanel(adresseLivraisonService), ADRESSES);
         pages.add(new MonComptePanel(utilisateur), COMPTE);
 
         zone.add(barre, BorderLayout.NORTH);
@@ -238,7 +245,7 @@ public class ClientFrame extends JFrame {
         dispose();
         AuthFrame connexion = new AuthFrame(
                 service, categorieService, offreService, boutiqueService, produitService,
-                panierService, commandeService);
+                panierService, commandeService, adresseLivraisonService);
         connexion.setVisible(true);
     }
 }

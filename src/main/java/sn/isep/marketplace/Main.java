@@ -12,10 +12,13 @@ import sn.isep.marketplace.dao.CommandeDao;
 import sn.isep.marketplace.dao.CommandeDaoJdbc;
 import sn.isep.marketplace.dao.PanierDao;
 import sn.isep.marketplace.dao.PanierDaoJdbc;
+import sn.isep.marketplace.dao.AdresseLivraisonDao;
+import sn.isep.marketplace.dao.AdresseLivraisonDaoJdbc;
 import sn.isep.marketplace.dao.ProduitLectureDaoJdbcTemporaire;
 import sn.isep.marketplace.dao.ProduitLectureDaoTemporaire;
 import sn.isep.marketplace.service.CategorieService;
 import sn.isep.marketplace.service.CommandeService;
+import sn.isep.marketplace.service.AdresseLivraisonService;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.PanierService;
@@ -52,10 +55,12 @@ public class Main {
             CommandeDao commandeDao = new CommandeDaoJdbc();
             CommandeService commandeService = new CommandeService(panierDao, commandeDao,
                     offreDao, produitDao, categorieDao, boutiqueLectureDao, db);
+            AdresseLivraisonDao adresseLivraisonDao = new AdresseLivraisonDaoJdbc();
+            AdresseLivraisonService adresseLivraisonService = new AdresseLivraisonService(adresseLivraisonDao, db);
             SwingUtilities.invokeLater(() -> {
                 AuthFrame fenetre = new AuthFrame(
                         service, categorieService, offreService, boutiqueService, produitService,
-                        panierService, commandeService);
+                        panierService, commandeService, adresseLivraisonService);
                 fenetre.setVisible(true);
             });
 

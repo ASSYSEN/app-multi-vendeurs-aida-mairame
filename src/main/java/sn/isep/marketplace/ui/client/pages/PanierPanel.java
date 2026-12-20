@@ -7,6 +7,8 @@ import sn.isep.marketplace.modele.Offre;
 import sn.isep.marketplace.modele.Panier;
 import sn.isep.marketplace.modele.Produit;
 import sn.isep.marketplace.modele.Utilisateur;
+import sn.isep.marketplace.modele.AdresseLivraison;
+import sn.isep.marketplace.service.AdresseLivraisonService;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.CommandeService;
 import sn.isep.marketplace.service.OffreService;
@@ -24,6 +26,9 @@ import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.JComboBox;
+import javax.swing.SwingUtilities;
+import javax.swing.SwingWorker;
 import javax.swing.table.DefaultTableModel;
 import javax.swing.table.DefaultTableCellRenderer;
 import java.awt.BorderLayout;
@@ -35,6 +40,7 @@ import java.math.BigDecimal;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ExecutionException;
 
 public class PanierPanel extends JPanel {
     private final PanierService panierService;
@@ -42,6 +48,7 @@ public class PanierPanel extends JPanel {
     private final OffreService offreService;
     private final ProduitServiceTemporaire produitService;
     private final BoutiqueServiceTemporaire boutiqueService;
+    private final AdresseLivraisonService adresseLivraisonService;
     private final DefaultTableModel modele = new DefaultTableModel(
             new String[]{"ID offre", "Produit", "Boutique", "Prix unitaire", "Quantité", "Sous-total"}, 0) {
         @Override
@@ -56,13 +63,15 @@ public class PanierPanel extends JPanel {
 
     public PanierPanel(PanierService panierService, CommandeService commandeService,
                        OffreService offreService, ProduitServiceTemporaire produitService,
-                       BoutiqueServiceTemporaire boutiqueService) {
+                       BoutiqueServiceTemporaire boutiqueService,
+                       AdresseLivraisonService adresseLivraisonService) {
         super(new BorderLayout(0, 14));
         this.panierService = panierService;
         this.commandeService = commandeService;
         this.offreService = offreService;
         this.produitService = produitService;
         this.boutiqueService = boutiqueService;
+        this.adresseLivraisonService = adresseLivraisonService;
         setBackground(new Color(246, 248, 247));
         setBorder(BorderFactory.createEmptyBorder(30, 32, 30, 32));
 
@@ -206,55 +215,89 @@ public class PanierPanel extends JPanel {
     }
 
     private void afficherFormulaireCommande() {
-        Panier panier;
-        try {
-            panier = panierService.obtenirPanier();
-        } catch (RuntimeException e) {
-            afficherErreur(messageErreur(e));
-            return;
-        }
-        if (panier.estVide()) {
-            afficherErreur("Ajoutez d'abord des offres à votre panier.");
-            return;
-        }
+        etat.setText("Chargement des adresses de livraison…");
+        new SwingWorker<CommandePreparation, Void>() {
+            @Override protected CommandePreparation doInBackground() {
+                return new CommandePreparation(panierService.obtenirPanier(),
+                        adresseLivraisonService.listerParUtilisateur());
+            }
+            @Override protected void done() {
+                try {
+                    CommandePreparation preparation = get();
+                    if (preparation.panier().estVide()) afficherErreur("Ajoutez d'abord des offres à votre panier.");
+                    else afficherDialogueCommande(preparation.adresses());
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt(); afficherErreur("Chargement interrompu.");
+                } catch (ExecutionException e) { afficherErreur(messageErreur(e.getCause() instanceof RuntimeException r
+                        ? r : new RuntimeException(e.getCause()))); }
+            }
+        }.execute();
+    }
 
+    private void afficherDialogueCommande(List<AdresseLivraison> adresses) {
         Utilisateur client = UtilisateurSession.getUtilisateurConnecte().orElse(null);
         JTextField destinataire = new JTextField(client == null ? "" : client.getNom());
-        JTextField ville = new JTextField();
-        JTextField quartier = new JTextField();
-        JTextArea indications = new JTextArea(3, 24);
-        indications.setLineWrap(true);
-        indications.setWrapStyleWord(true);
-
+        JComboBox<AdresseLivraison> choixAdresse = new JComboBox<>(adresses.toArray(AdresseLivraison[]::new));
+        choixAdresse.setRenderer((liste, adresse, index, selection, focus) -> {
+            JLabel label = new JLabel(adresse == null ? "" : adresse.getVille() + " — " + adresse.getQuartier()
+                    + (adresse.isParDefaut() ? " (par défaut)" : ""));
+            if (selection) { label.setOpaque(true); label.setBackground(liste.getSelectionBackground());
+                label.setForeground(liste.getSelectionForeground()); }
+            return label;
+        });
+        adresses.stream().filter(AdresseLivraison::isParDefaut).findFirst().ifPresent(choixAdresse::setSelectedItem);
+        JLabel messageAdresse = new JLabel(adresses.isEmpty()
+                ? "Vous n'avez aucune adresse. Ajoutez-en une pour continuer." : " ");
+        JButton nouvelleAdresse = new JButton("Nouvelle adresse");
+        nouvelleAdresse.addActionListener(e -> new AdresseLivraisonDialog(
+                SwingUtilities.getWindowAncestor(this), adresseLivraisonService, null, adresse -> {
+                    ((javax.swing.DefaultComboBoxModel<AdresseLivraison>) choixAdresse.getModel()).addElement(adresse);
+                    choixAdresse.setSelectedItem(adresse);
+                    messageAdresse.setText(" ");
+                }).setVisible(true));
+        JPanel selectionAdresse = new JPanel(new BorderLayout(6, 0));
+        selectionAdresse.add(choixAdresse, BorderLayout.CENTER);
+        selectionAdresse.add(nouvelleAdresse, BorderLayout.EAST);
         JPanel formulaire = new JPanel(new GridLayout(0, 1, 6, 6));
-        formulaire.add(new JLabel("Nom du destinataire :"));
-        formulaire.add(destinataire);
-        formulaire.add(new JLabel("Ville :"));
-        formulaire.add(ville);
-        formulaire.add(new JLabel("Quartier :"));
-        formulaire.add(quartier);
-        formulaire.add(new JLabel("Indications (facultatif) :"));
-        formulaire.add(new JScrollPane(indications));
-
-        int choix = JOptionPane.showConfirmDialog(this, formulaire,
-                "Adresse de livraison", JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
-        if (choix != JOptionPane.OK_OPTION) {
+        formulaire.add(new JLabel("Nom du destinataire :")); formulaire.add(destinataire);
+        formulaire.add(new JLabel("Adresse de livraison :")); formulaire.add(selectionAdresse);
+        formulaire.add(messageAdresse);
+        while (true) {
+            int choix = JOptionPane.showConfirmDialog(this, formulaire, "Adresse de livraison",
+                    JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);
+            if (choix != JOptionPane.OK_OPTION) return;
+            AdresseLivraison adresse = (AdresseLivraison) choixAdresse.getSelectedItem();
+            if (adresse == null) { messageAdresse.setText("Ajoutez puis sélectionnez une adresse pour continuer."); continue; }
+            commander(destinataire.getText(), adresse);
             return;
-        }
-        try {
-            Commande commande = commandeService.commanderDepuisPanier(destinataire.getText(),
-                    ville.getText(), quartier.getText(), indications.getText());
-            JOptionPane.showMessageDialog(this,
-                    "Commande n° " + commande.getId() + " créée. Elle expire le "
-                            + commande.getDateExpiration().toString().replace('T', ' ') + ".\nTotal : "
-                            + FormateurMontant.formater(commande.getMontantTotal()),
-                    "Commande créée", JOptionPane.INFORMATION_MESSAGE);
-            recharger();
-        } catch (RuntimeException e) {
-            afficherErreur(messageErreur(e));
         }
     }
 
+    private void commander(String destinataire, AdresseLivraison adresse) {
+        etat.setText("Enregistrement de la commande…");
+        new SwingWorker<Commande, Void>() {
+            @Override protected Commande doInBackground() {
+                return commandeService.commanderDepuisPanier(destinataire, adresse.getVille(),
+                        adresse.getQuartier(), adresse.getIndications());
+            }
+            @Override protected void done() {
+                try {
+                    Commande commande = get();
+                    JOptionPane.showMessageDialog(PanierPanel.this,
+                            "Commande n° " + commande.getId() + " créée. Elle expire le "
+                                    + commande.getDateExpiration().toString().replace('T', ' ') + ".\nTotal : "
+                                    + FormateurMontant.formater(commande.getMontantTotal()),
+                            "Commande créée", JOptionPane.INFORMATION_MESSAGE);
+                    recharger();
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt(); afficherErreur("Création de la commande interrompue.");
+                } catch (ExecutionException e) { afficherErreur(messageErreur(e.getCause() instanceof RuntimeException r
+                        ? r : new RuntimeException(e.getCause()))); }
+            }
+        }.execute();
+    }
+
+    private record CommandePreparation(Panier panier, List<AdresseLivraison> adresses) { }
     private Offre offreSelectionnee() {
         int ligneVue = tableau.getSelectedRow();
         if (ligneVue < 0) {
