@@ -90,9 +90,10 @@ public class ProduitDaoJdbc implements ProduitDao {
 
     @Override
     public List<Produit> rechercherParNom(String texte) {
-        String req = selectComplet() + " WHERE p.id_produit IN ("
-                + "SELECT id_produit FROM produit WHERE LOWER(nom) LIKE LOWER(?) "
-                + "ORDER BY nom, id_produit LIMIT 20) ORDER BY p.nom, p.id_produit, a.id_attribut";
+        String req = selectComplet()
+                + " INNER JOIN (SELECT id_produit FROM produit WHERE LOWER(nom) LIKE LOWER(?) "
+                + "ORDER BY nom, id_produit LIMIT 20) resultats ON resultats.id_produit = p.id_produit "
+                + "ORDER BY p.nom, p.id_produit, a.id_attribut";
         try (Connection cx = db.ouvrir(); PreparedStatement pstmt = cx.prepareStatement(req)) {
             pstmt.setString(1, "%" + texte + "%");
             try (ResultSet rs = pstmt.executeQuery()) {
