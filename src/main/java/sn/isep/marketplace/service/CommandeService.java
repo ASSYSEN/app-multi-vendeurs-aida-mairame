@@ -16,6 +16,7 @@ import sn.isep.marketplace.modele.Panier;
 import sn.isep.marketplace.modele.Produit;
 import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.StatutBoutique;
+import sn.isep.marketplace.modele.StatutCommande;
 import sn.isep.marketplace.modele.SousCommande;
 import sn.isep.marketplace.modele.SousCommandeVendeur;
 import sn.isep.marketplace.modele.Utilisateur;
@@ -148,6 +149,40 @@ public class CommandeService {
         });
     }
 
+    /** EF-19, RG-11 : le client annule sa commande tant qu'aucune sous-commande n'est expédiée. */
+    public Commande annulerCommande(Long idCommande) {
+        Utilisateur client = clientConnecte();
+        return avecTransaction("Impossible d'annuler la commande.", cx -> {
+            Commande commande = commandeDao.verrouillerParId(cx, idCommande)
+                    .orElseThrow(() -> new CommandeInvalideException("Commande introuvable."));
+            if (!commande.getIdUtilisateur().equals(client.getId())) {
+                throw new AccesInterditException("Cette commande n'est pas la vôtre.");
+            }
+            boolean etaitPayee = commande.getStatut() == StatutCommande.PAYEE;
+
+            commande.annuler(); // RG-11 vérifiée dans le modèle
+
+            // Libération du stock réservé (EF-14), comme dans expirerCommandesEnRetard
+            for (SousCommande sousCommande : commande.getSousCommandes()) {
+                for (LigneCommande ligne : sousCommande.getLignes()) {
+                    Offre offre = offreDao.trouverParId(cx, ligne.getIdOffre())
+                            .orElseThrow(() -> new OffreIntrouvableException(ligne.getIdOffre()));
+                    offre.libererStock(ligne.getQuantite());
+                    if (!offreDao.mettreAJourStock(cx, offre)) {
+                        throw new StockInsuffisantException(
+                                "Le stock a changé pendant l'annulation. Réessayez.");
+                    }
+                }
+            }
+            commandeDao.mettreAJourStatuts(cx, commande);
+
+            if (etaitPayee) {
+                // EF-24 : remboursement total, à brancher avec le service de paiement,
+                // dans cette même transaction.
+            }
+            return commande;
+        });
+    }
     private void validerOffreCommandable(Connection cx, Offre offre, int quantite) throws SQLException {
         if (!offre.isActif()) {
             throw new CommandeInvalideException("Une offre de votre panier n'est plus active.");

@@ -13,7 +13,7 @@ public enum StatutSousCommande {
     return switch (this) {
     case EN_ATTENTE -> Set.of(PAYEE, ANNULEE);
     case PAYEE -> Set.of(EN_PREPARATION, ANNULEE);
-    case EN_PREPARATION-> Set.of(EXPEDIEE);
+    case EN_PREPARATION -> Set.of(EXPEDIEE, ANNULEE);
     case EXPEDIEE-> Set.of(LIVREE);
     case ANNULEE, LIVREE-> Set.of();
     
