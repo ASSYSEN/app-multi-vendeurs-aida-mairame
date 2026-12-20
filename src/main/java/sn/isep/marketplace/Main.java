@@ -51,7 +51,8 @@ public class Main {
                     new BoutiqueServiceTemporaire(boutiqueLectureDao, dao, db);
             ProduitLectureDaoTemporaire produitDao = new ProduitLectureDaoJdbcTemporaire();
             ProduitDao produitCompletDao = new ProduitDaoJdbc(db);
-            ProduitService produitService = new ProduitService(produitCompletDao);
+            ProduitService produitService = new ProduitService(
+                    produitCompletDao, categorieDao, boutiqueLectureDao, db);
             PanierDao panierDao = new PanierDaoJdbc();
             PanierService panierService = new PanierService(
                     panierDao, offreDao, boutiqueLectureDao, db);
