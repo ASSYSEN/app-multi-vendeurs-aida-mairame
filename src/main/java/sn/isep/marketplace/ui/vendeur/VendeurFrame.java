@@ -174,7 +174,7 @@ public class VendeurFrame extends JFrame {
         pages.setBackground(FOND);
         pages.add(new TableauDeBordVendeurPanel(), TABLEAU_DE_BORD);
         pages.add(new MesOffresPanel(offreService, produitService, categorieService), OFFRES);
-        pages.add(new StocksPanel(), STOCKS);
+        pages.add(new StocksPanel(offreService, produitService), STOCKS);
         pages.add(new SousCommandesPanel(), SOUS_COMMANDES);
         pages.add(new RelevePanel(), RELEVE);
         pages.add(new MonComptePanel(vendeur), COMPTE);
