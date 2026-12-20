@@ -95,15 +95,23 @@ public class ExpeditionService {
         }
     }
 
+    /** Génère un numéro de suivi suggéré pour le formulaire vendeur. */
+    public String genererNumeroSuivi(Long idSousCommande) {
+        vendeurConnecte();
+        validerId(idSousCommande, "sous-commande");
+        return transporteur.genererNumeroSuivi(idSousCommande);
+    }
+
     /** Ajoute un seul événement de simulation à chaque appel. */
-    public EvenementSuivi avancerSuivi(Long idExpedition) {
+    public EvenementSuivi avancerSuivi(Long idSousCommande) {
         Utilisateur vendeur = vendeurConnecte();
-        validerId(idExpedition, "expédition");
+        validerId(idSousCommande, "sous-commande");
         return avecTransaction("Impossible d'avancer le suivi de l'expédition.", cx -> {
-            Expedition expedition = expeditionDao.verrouillerParId(cx, idExpedition)
+            SousCommandeExpedition sousCommande = verrouillerEtVerifierVendeur(cx, vendeur, idSousCommande);
+            Expedition existante = expeditionDao.trouverParSousCommande(cx, idSousCommande)
+                    .orElseThrow(() -> new CommandeInvalideException("Aucune expédition n'existe pour cette sous-commande."));
+            Expedition expedition = expeditionDao.verrouillerParId(cx, existante.getId())
                     .orElseThrow(() -> new CommandeInvalideException("Expédition introuvable."));
-            SousCommandeExpedition sousCommande = verrouillerEtVerifierVendeur(
-                    cx, vendeur, expedition.getIdSousCommande());
             EvenementSuivi evenement = transporteur.avancer(expedition);
             expedition.avancerA(evenement.getStatut());
             expeditionDao.modifierStatut(cx, expedition);
@@ -118,6 +126,23 @@ public class ExpeditionService {
                 commandeDao.mettreAJourStatuts(cx, commande);
             }
             return evenement;
+        });
+    }
+
+    /** Historique visible uniquement par le vendeur de la boutique concernée. */
+    public List<EvenementSuivi> listerHistoriqueVendeur(Long idSousCommande) {
+        Utilisateur vendeur = vendeurConnecte();
+        validerId(idSousCommande, "sous-commande");
+        return avecTransaction("Impossible de récupérer l'historique du suivi.", cx -> {
+            verrouillerEtVerifierVendeur(cx, vendeur, idSousCommande);
+            Optional<Expedition> expedition = expeditionDao.trouverParSousCommande(cx, idSousCommande);
+            return expedition.map(value -> {
+                try {
+                    return expeditionDao.listerEvenements(cx, value.getId());
+                } catch (SQLException e) {
+                    throw new AccesDonneesException("Impossible de récupérer l'historique du suivi.", e);
+                }
+            }).orElseGet(List::of);
         });
     }
 

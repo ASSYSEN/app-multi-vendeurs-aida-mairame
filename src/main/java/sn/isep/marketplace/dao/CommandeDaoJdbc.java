@@ -20,6 +20,7 @@ import sn.isep.marketplace.modele.SousCommande;
 import sn.isep.marketplace.modele.StatutCommande;
 import sn.isep.marketplace.modele.StatutSousCommande;
 import sn.isep.marketplace.modele.SousCommandeVendeur;
+import sn.isep.marketplace.modele.FiltreSousCommandes;
 
 public class CommandeDaoJdbc implements CommandeDao {
 
@@ -214,10 +215,12 @@ public class CommandeDaoJdbc implements CommandeDao {
 
     @Override
     public List<SousCommandeVendeur> listerSousCommandesParBoutique(Connection cx, Long idBoutique,
+                                                                    FiltreSousCommandes filtre,
                                                                     int page, int taille) throws SQLException {
         int limite = Math.min(taille, TAILLE_MAX);
         int decalage = page * limite;
         List<SousCommandeVendeur> sousCommandes = new ArrayList<>();
+        String marqueursStatut = String.join(", ", java.util.Collections.nCopies(filtre.getStatuts().size(), "?"));
         String req = "SELECT sc.id_sous_commande, c.id_commande, sc.date_creation, u.nom AS nom_client, "
                 + "c.livraison_destinataire, c.livraison_ville, c.livraison_quartier, "
                 + "sc.sous_total, sc.statut, "
@@ -229,12 +232,17 @@ public class CommandeDaoJdbc implements CommandeDao {
                 + "FROM sous_commande sc "
                 + "JOIN commande c ON c.id_commande = sc.id_commande "
                 + "JOIN utilisateur u ON u.id_utilisateur = c.id_utilisateur "
-                + "WHERE sc.id_boutique = ? "
+                + "WHERE sc.id_boutique = ? AND sc.statut <> 'EN_ATTENTE' "
+                + "AND sc.statut IN (" + marqueursStatut + ") "
                 + "ORDER BY sc.date_creation DESC, sc.id_sous_commande DESC LIMIT ? OFFSET ?";
         try (PreparedStatement pstmt = cx.prepareStatement(req)) {
             pstmt.setLong(1, idBoutique);
-            pstmt.setInt(2, limite);
-            pstmt.setInt(3, decalage);
+            int index = 2;
+            for (sn.isep.marketplace.modele.StatutSousCommande statut : filtre.getStatuts()) {
+                pstmt.setString(index++, statut.name());
+            }
+            pstmt.setInt(index++, limite);
+            pstmt.setInt(index, decalage);
             try (ResultSet rs = pstmt.executeQuery()) {
                 while (rs.next()) {
                     sousCommandes.add(new SousCommandeVendeur(rs.getLong("id_sous_commande"),

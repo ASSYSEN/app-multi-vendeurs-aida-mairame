@@ -19,6 +19,7 @@ import sn.isep.marketplace.modele.StatutCommande;
 import sn.isep.marketplace.modele.StatutPaiement;
 import sn.isep.marketplace.modele.SousCommande;
 import sn.isep.marketplace.modele.SousCommandeVendeur;
+import sn.isep.marketplace.modele.FiltreSousCommandes;
 import sn.isep.marketplace.modele.Utilisateur;
 
 import java.lang.reflect.Proxy;
@@ -61,7 +62,7 @@ class PaiementServiceTest {
             public Optional<Commande> trouverParId(Connection cx, Long id) { return Optional.of(commande); }
             public Optional<Commande> verrouillerParId(Connection cx, Long id) { return Optional.of(commande); }
             public List<Commande> listerParUtilisateur(Connection cx, Long id, int page, int taille) { return List.of(); }
-            public List<SousCommandeVendeur> listerSousCommandesParBoutique(Connection cx, Long id, int page, int taille) { return List.of(); }
+            public List<SousCommandeVendeur> listerSousCommandesParBoutique(Connection cx, Long id, FiltreSousCommandes filtre, int page, int taille) { return List.of(); }
             public void mettreAJourStatuts(Connection cx, Commande c) { }
             public List<Long> listerIdsExpires(Connection cx, LocalDateTime maintenant, int limite) { return List.of(); }
         };

@@ -18,6 +18,7 @@ import sn.isep.marketplace.modele.StatutSousCommande;
 import sn.isep.marketplace.modele.SousCommande;
 import sn.isep.marketplace.modele.SousCommandeExpedition;
 import sn.isep.marketplace.modele.SousCommandeVendeur;
+import sn.isep.marketplace.modele.FiltreSousCommandes;
 import sn.isep.marketplace.modele.Utilisateur;
 
 import java.lang.reflect.Proxy;
@@ -25,6 +26,8 @@ import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.time.LocalDateTime;
+import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
@@ -118,13 +121,13 @@ class ExpeditionServiceTest {
     @Test void avanceLeSuiviUnEvenementParAppelEtTermineLaCommandeSelonRg12() {
         service.demarrerPreparation(idSousCommande);
         Expedition expedition = service.expedier(idSousCommande, "Transporteur", "TRK-1");
-        assertEquals(StatutLivraison.EN_TRANSIT, service.avancerSuivi(expedition.getId()).getStatut());
+        assertEquals(StatutLivraison.EN_TRANSIT, service.avancerSuivi(idSousCommande).getStatut());
         assertEquals(StatutSousCommande.EXPEDIEE, sousCommandes.get(idSousCommande).statut());
-        assertEquals(StatutLivraison.LIVREE, service.avancerSuivi(expedition.getId()).getStatut());
+        assertEquals(StatutLivraison.LIVREE, service.avancerSuivi(idSousCommande).getStatut());
         assertEquals(StatutSousCommande.LIVREE, sousCommandes.get(idSousCommande).statut());
         assertEquals(StatutCommande.LIVREE, commandeDao.commande.getStatut());
         assertEquals(3, evenements.size());
-        assertThrows(RuntimeException.class, () -> service.avancerSuivi(expedition.getId()));
+        assertThrows(RuntimeException.class, () -> service.avancerSuivi(idSousCommande));
     }
 
     @Test void unEchecDeLivraisonEstEnregistreSansChangerLeStatutDeLaSousCommande() {
@@ -140,10 +143,21 @@ class ExpeditionServiceTest {
                     public List<Boutique> listerParStatut(Connection cx, StatutBoutique statut, int page, int taille) { return List.of(); }
                 }, new TransporteurSimuleur(false), this::connexion);
         Expedition expedition = serviceEchec.expedier(idSousCommande, "Transporteur", "TRK-2");
-        assertEquals(StatutLivraison.EN_TRANSIT, serviceEchec.avancerSuivi(expedition.getId()).getStatut());
-        assertEquals(StatutLivraison.ECHEC, serviceEchec.avancerSuivi(expedition.getId()).getStatut());
+        assertEquals(StatutLivraison.EN_TRANSIT, serviceEchec.avancerSuivi(idSousCommande).getStatut());
+        assertEquals(StatutLivraison.ECHEC, serviceEchec.avancerSuivi(idSousCommande).getStatut());
         assertEquals(StatutSousCommande.EXPEDIEE, sousCommandes.get(idSousCommande).statut());
         assertEquals(StatutLivraison.ECHEC, expeditions.get(expedition.getId()).getStatut());
+    }
+
+    @Test void numeroDeSuiviRespecteLeFormatEtDeuxGenerationsSontDifferentes() {
+        TransporteurSimuleur simulateur = new TransporteurSimuleur();
+        String premier = simulateur.genererNumeroSuivi(idSousCommande);
+        String second = simulateur.genererNumeroSuivi(idSousCommande);
+        String motif = "SUI-" + idSousCommande + "-"
+                + LocalDate.now().format(DateTimeFormatter.BASIC_ISO_DATE) + "-[0-9]{4}";
+        assertTrue(premier.matches(motif));
+        assertTrue(second.matches(motif));
+        assertNotEquals(premier, second);
     }
 
     private Connection connexion() {
@@ -207,7 +221,7 @@ class ExpeditionServiceTest {
             return Optional.of(commande);
         }
         public List<Commande> listerParUtilisateur(Connection cx, Long id, int page, int taille) { return List.of(); }
-        public List<SousCommandeVendeur> listerSousCommandesParBoutique(Connection cx, Long id, int page, int taille) { return List.of(); }
+        public List<SousCommandeVendeur> listerSousCommandesParBoutique(Connection cx, Long id, FiltreSousCommandes filtre, int page, int taille) { return List.of(); }
         public void mettreAJourStatuts(Connection cx, Commande c) { commande = c; }
         public List<Long> listerIdsExpires(Connection cx, LocalDateTime maintenant, int limite) { return List.of(); }
     }
