@@ -13,7 +13,7 @@ import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.CommandeService;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.PanierService;
-import sn.isep.marketplace.service.ProduitServiceTemporaire;
+import sn.isep.marketplace.service.ProduitService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.util.FormateurMontant;
 
@@ -46,7 +46,7 @@ public class PanierPanel extends JPanel {
     private final PanierService panierService;
     private final CommandeService commandeService;
     private final OffreService offreService;
-    private final ProduitServiceTemporaire produitService;
+    private final ProduitService produitService;
     private final BoutiqueServiceTemporaire boutiqueService;
     private final AdresseLivraisonService adresseLivraisonService;
     private final DefaultTableModel modele = new DefaultTableModel(
@@ -62,7 +62,7 @@ public class PanierPanel extends JPanel {
     private final Map<Long, Offre> offresParId = new HashMap<>();
 
     public PanierPanel(PanierService panierService, CommandeService commandeService,
-                       OffreService offreService, ProduitServiceTemporaire produitService,
+                       OffreService offreService, ProduitService produitService,
                        BoutiqueServiceTemporaire boutiqueService,
                        AdresseLivraisonService adresseLivraisonService) {
         super(new BorderLayout(0, 14));

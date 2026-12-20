@@ -2,7 +2,6 @@ package sn.isep.marketplace.service;
 
 import sn.isep.marketplace.dao.AdresseLivraisonDao;
 import sn.isep.marketplace.modele.AdresseLivraison;
-import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.exception.AccesDonneesException;
 import sn.isep.marketplace.service.exception.AccesInterditException;
@@ -137,8 +136,9 @@ public class AdresseLivraisonService {
 
     private static Utilisateur clientConnecte() {
         Utilisateur utilisateur = UtilisateurSession.getUtilisateurConnecte().orElse(null);
-        if (utilisateur == null || utilisateur.getId() == null || utilisateur.getRole() != Role.CLIENT) {
-            throw new AccesInterditException("Connectez-vous avec un compte client pour gérer vos adresses.");
+        if (utilisateur == null || utilisateur.getId() == null || utilisateur.getRole() == null
+                || !utilisateur.getRole().peutAcheter()) {
+            throw new AccesInterditException("Connectez-vous avec un compte pouvant acheter pour gérer vos adresses.");
         }
         return utilisateur;
     }

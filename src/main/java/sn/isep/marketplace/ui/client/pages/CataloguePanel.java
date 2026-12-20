@@ -6,7 +6,7 @@ import sn.isep.marketplace.modele.Boutique;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.PanierService;
-import sn.isep.marketplace.service.ProduitServiceTemporaire;
+import sn.isep.marketplace.service.ProduitService;
 import sn.isep.marketplace.util.FormateurMontant;
 
 import javax.swing.BorderFactory;
@@ -33,13 +33,13 @@ public class CataloguePanel extends JPanel {
     private static final Color TEXTE_SECONDAIRE = new Color(100, 113, 107);
 
     private final OffreService offreService;
-    private final ProduitServiceTemporaire produitService;
+    private final ProduitService produitService;
     private final BoutiqueServiceTemporaire boutiqueService;
     private final PanierService panierService;
     private final JPanel cartes = new JPanel(new GridLayout(0, 3, 14, 14));
     private final JLabel etat = new JLabel(" ");
 
-    public CataloguePanel(OffreService offreService, ProduitServiceTemporaire produitService,
+    public CataloguePanel(OffreService offreService, ProduitService produitService,
                           BoutiqueServiceTemporaire boutiqueService, PanierService panierService) {
         super(new BorderLayout(0, 16));
         this.offreService = offreService;
@@ -73,46 +73,50 @@ public class CataloguePanel extends JPanel {
     }
 
     private void recharger() {
-        cartes.removeAll();
         etat.setText("Chargement des offres disponibles…");
-        try {
-            List<Offre> offres = offreService.listerOffresDisponibles();
-            Map<Long, Produit> produitsParId = new HashMap<>();
-            for (Produit produit : produitService.listerTous()) {
-                produitsParId.put(produit.getId(), produit);
-            }
-            Map<Long, String> boutiquesParId = new HashMap<>();
-
-            int nombreCartes = 0;
-            for (Offre offre : offres) {
-                Produit produit = produitsParId.get(offre.getProduitId());
-                if (produit != null) {
-                    String nomBoutique = boutiquesParId.get(offre.getBoutiqueId());
-                    if (nomBoutique == null) {
-                        Boutique boutique = boutiqueService.trouverParId(offre.getBoutiqueId())
-                                .orElse(null);
-                        nomBoutique = boutique == null ? "Boutique" : boutique.getNom();
-                        boutiquesParId.put(offre.getBoutiqueId(), nomBoutique);
+        new javax.swing.SwingWorker<DonneesCatalogue, Void>() {
+            @Override protected DonneesCatalogue doInBackground() {
+                List<Offre> offres = offreService.listerOffresDisponibles();
+                Map<Long, Produit> produitsParId = new HashMap<>();
+                for (Produit produit : produitService.listerTous()) produitsParId.put(produit.getId(), produit);
+                Map<Long, String> boutiquesParId = new HashMap<>();
+                for (Offre offre : offres) {
+                    if (!boutiquesParId.containsKey(offre.getBoutiqueId())) {
+                        Boutique boutique = boutiqueService.trouverParId(offre.getBoutiqueId()).orElse(null);
+                        boutiquesParId.put(offre.getBoutiqueId(), boutique == null ? "Boutique" : boutique.getNom());
                     }
-                    cartes.add(creerCarte(produit, offre, nomBoutique));
-                    nombreCartes++;
                 }
+                return new DonneesCatalogue(offres, produitsParId, boutiquesParId);
             }
-
-            if (nombreCartes == 0) {
-                etat.setText("Aucune offre disponible pour le moment.");
-            } else {
-                etat.setText(nombreCartes + " offre(s) disponible(s).");
+            @Override protected void done() {
+                cartes.removeAll();
+                try {
+                    DonneesCatalogue donnees = get();
+                    int nombreCartes = 0;
+                    for (Offre offre : donnees.offres()) {
+                        Produit produit = donnees.produitsParId().get(offre.getProduitId());
+                        if (produit != null) {
+                            cartes.add(creerCarte(produit, offre,
+                                    donnees.boutiquesParId().getOrDefault(offre.getBoutiqueId(), "Boutique")));
+                            nombreCartes++;
+                        }
+                    }
+                    etat.setText(nombreCartes == 0 ? "Aucune offre disponible pour le moment."
+                            : nombreCartes + " offre(s) disponible(s).");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt(); etat.setText("Chargement interrompu.");
+                } catch (java.util.concurrent.ExecutionException e) {
+                    Throwable cause = e.getCause();
+                    etat.setText(cause == null || cause.getMessage() == null || cause.getMessage().isBlank()
+                            ? "Impossible de récupérer le catalogue." : cause.getMessage());
+                }
+                cartes.revalidate(); cartes.repaint();
             }
-        } catch (RuntimeException e) {
-            etat.setText(e.getMessage() == null || e.getMessage().isBlank()
-                    ? "Impossible de récupérer le catalogue."
-                    : e.getMessage());
-        }
-        cartes.revalidate();
-        cartes.repaint();
+        }.execute();
     }
 
+    private record DonneesCatalogue(List<Offre> offres, Map<Long, Produit> produitsParId,
+                                    Map<Long, String> boutiquesParId) { }
     private JPanel creerCarte(Produit produit, Offre offre, String nomBoutique) {
         JPanel carte = new JPanel(new BorderLayout(0, 9));
         carte.setPreferredSize(new Dimension(180, 180));
@@ -144,7 +148,20 @@ public class CataloguePanel extends JPanel {
         JLabel marqueLabel = new JLabel(marque);
         marqueLabel.setForeground(TEXTE_SECONDAIRE);
         details.add(marqueLabel, BorderLayout.NORTH);
-        details.add(description, BorderLayout.CENTER);
+        JPanel informationsProduit = new JPanel(new BorderLayout(0, 4));
+        informationsProduit.setOpaque(false);
+        informationsProduit.add(description, BorderLayout.NORTH);
+        String valeursAttributs = produit.getAttributs().stream()
+                .map(sn.isep.marketplace.modele.AttributProduit::toString)
+                .collect(java.util.stream.Collectors.joining(" · "));
+        if (!valeursAttributs.isBlank()) {
+            JTextArea attributs = new JTextArea(valeursAttributs);
+            attributs.setRows(2); attributs.setLineWrap(true); attributs.setWrapStyleWord(true);
+            attributs.setEditable(false); attributs.setFocusable(false); attributs.setOpaque(false);
+            attributs.setForeground(TEXTE_SECONDAIRE); attributs.setFont(new Font("SansSerif", Font.PLAIN, 12));
+            informationsProduit.add(attributs, BorderLayout.CENTER);
+        }
+        details.add(informationsProduit, BorderLayout.CENTER);
         JLabel vendeur = new JLabel("Vendu par " + nomBoutique);
         vendeur.setForeground(TEXTE_SECONDAIRE);
         vendeur.setFont(new Font("SansSerif", Font.ITALIC, 12));
@@ -180,9 +197,23 @@ public class CataloguePanel extends JPanel {
         }
         try {
             int quantite = Integer.parseInt(saisie.trim());
-            panierService.ajouterOffre(offre.getId(), quantite);
-            etat.setText("Offre ajoutée au panier.");
-            recharger();
+            etat.setText("Ajout au panier en cours…");
+            new javax.swing.SwingWorker<Void, Void>() {
+                @Override protected Void doInBackground() {
+                    panierService.ajouterOffre(offre.getId(), quantite);
+                    return null;
+                }
+                @Override protected void done() {
+                    try { get(); etat.setText("Offre ajoutée au panier."); }
+                    catch (InterruptedException e) {
+                        Thread.currentThread().interrupt(); afficherErreur("Ajout au panier interrompu.");
+                    } catch (java.util.concurrent.ExecutionException e) {
+                        Throwable cause = e.getCause();
+                        afficherErreur(cause == null || cause.getMessage() == null
+                                ? "Impossible d'ajouter cette offre au panier." : cause.getMessage());
+                    }
+                }
+            }.execute();
         } catch (NumberFormatException e) {
             afficherErreur("Saisissez une quantité entière positive.");
         } catch (RuntimeException e) {

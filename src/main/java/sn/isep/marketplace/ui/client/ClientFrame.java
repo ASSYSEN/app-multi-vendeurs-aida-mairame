@@ -6,7 +6,7 @@ import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.service.CategorieService;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
-import sn.isep.marketplace.service.ProduitServiceTemporaire;
+import sn.isep.marketplace.service.ProduitService;
 import sn.isep.marketplace.service.PanierService;
 import sn.isep.marketplace.service.CommandeService;
 import sn.isep.marketplace.service.AdresseLivraisonService;
@@ -58,7 +58,7 @@ public class ClientFrame extends JFrame {
     private final CategorieService categorieService;
     private final OffreService offreService;
     private final BoutiqueServiceTemporaire boutiqueService;
-    private final ProduitServiceTemporaire produitService;
+    private final ProduitService produitService;
     private final PanierService panierService;
     private final CommandeService commandeService;
     private final AdresseLivraisonService adresseLivraisonService;
@@ -69,7 +69,7 @@ public class ClientFrame extends JFrame {
 
     public ClientFrame(UtilisateurService service, CategorieService categorieService,
                        OffreService offreService, BoutiqueServiceTemporaire boutiqueService,
-                       ProduitServiceTemporaire produitService, PanierService panierService,
+                       ProduitService produitService, PanierService panierService,
                        CommandeService commandeService, AdresseLivraisonService adresseLivraisonService) {
         this.service = service;
         this.categorieService = categorieService;

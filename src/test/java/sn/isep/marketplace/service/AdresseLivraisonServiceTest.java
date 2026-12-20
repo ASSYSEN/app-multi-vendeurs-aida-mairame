@@ -76,4 +76,17 @@ class AdresseLivraisonServiceTest {
                 () -> service.ajouter(new AdresseLivraison(" ", "Plateau", null, false, null)));
         assertEquals("La ville est obligatoire.", e.getMessage());
     }
+
+    @Test void vendeurPeutAjouterUneAdresse() {
+        UtilisateurSession.ouvrir(new Utilisateur(12L, "Vendeur", "vendeur@test.sn", "h", "s",
+                "770000000", Role.VENDEUR, null));
+        AdresseLivraison adresse = creer("Dakar", false);
+        assertEquals(12L, adresse.getIdUtilisateur());
+    }
+
+    @Test void administrateurNePeutPasAjouterUneAdresse() {
+        UtilisateurSession.ouvrir(new Utilisateur(13L, "Admin", "admin@test.sn", "h", "s",
+                "770000000", Role.ADMIN, null));
+        assertThrows(AccesInterditException.class, () -> creer("Dakar", false));
+    }
 }

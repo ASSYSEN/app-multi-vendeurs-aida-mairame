@@ -6,7 +6,7 @@ import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.service.CategorieService;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
-import sn.isep.marketplace.service.ProduitServiceTemporaire;
+import sn.isep.marketplace.service.ProduitService;
 import sn.isep.marketplace.service.PanierService;
 import sn.isep.marketplace.service.CommandeService;
 import sn.isep.marketplace.service.AdresseLivraisonService;
@@ -54,7 +54,7 @@ public class VendeurFrame extends JFrame {
     private final CategorieService categorieService;
     private final OffreService offreService;
     private final BoutiqueServiceTemporaire boutiqueService;
-    private final ProduitServiceTemporaire produitService;
+    private final ProduitService produitService;
     private final PanierService panierService;
     private final CommandeService commandeService;
     private final AdresseLivraisonService adresseLivraisonService;
@@ -65,7 +65,7 @@ public class VendeurFrame extends JFrame {
 
     public VendeurFrame(UtilisateurService service, CategorieService categorieService,
                         OffreService offreService, BoutiqueServiceTemporaire boutiqueService,
-                        ProduitServiceTemporaire produitService, PanierService panierService,
+                        ProduitService produitService, PanierService panierService,
                         CommandeService commandeService, AdresseLivraisonService adresseLivraisonService) {
         this.service = service;
         this.categorieService = categorieService;
@@ -173,7 +173,7 @@ public class VendeurFrame extends JFrame {
 
         pages.setBackground(FOND);
         pages.add(new TableauDeBordVendeurPanel(), TABLEAU_DE_BORD);
-        pages.add(new MesOffresPanel(offreService, produitService), OFFRES);
+        pages.add(new MesOffresPanel(offreService, produitService, categorieService), OFFRES);
         pages.add(new StocksPanel(), STOCKS);
         pages.add(new SousCommandesPanel(), SOUS_COMMANDES);
         pages.add(new RelevePanel(), RELEVE);

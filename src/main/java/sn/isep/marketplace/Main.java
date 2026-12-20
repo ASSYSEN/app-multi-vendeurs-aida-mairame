@@ -12,6 +12,8 @@ import sn.isep.marketplace.dao.CommandeDao;
 import sn.isep.marketplace.dao.CommandeDaoJdbc;
 import sn.isep.marketplace.dao.PanierDao;
 import sn.isep.marketplace.dao.PanierDaoJdbc;
+import sn.isep.marketplace.dao.ProduitDao;
+import sn.isep.marketplace.dao.ProduitDaoJdbc;
 import sn.isep.marketplace.dao.AdresseLivraisonDao;
 import sn.isep.marketplace.dao.AdresseLivraisonDaoJdbc;
 import sn.isep.marketplace.dao.ProduitLectureDaoJdbcTemporaire;
@@ -22,7 +24,7 @@ import sn.isep.marketplace.service.AdresseLivraisonService;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.PanierService;
-import sn.isep.marketplace.service.ProduitServiceTemporaire;
+import sn.isep.marketplace.service.ProduitService;
 import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.util.ConnexionBd;
 import sn.isep.marketplace.ui.AuthFrame;
@@ -48,7 +50,9 @@ public class Main {
             BoutiqueServiceTemporaire boutiqueService =
                     new BoutiqueServiceTemporaire(boutiqueLectureDao, dao, db);
             ProduitLectureDaoTemporaire produitDao = new ProduitLectureDaoJdbcTemporaire();
-            ProduitServiceTemporaire produitService = new ProduitServiceTemporaire(produitDao, db);
+            ProduitDao produitCompletDao = new ProduitDaoJdbc(db);
+            ProduitService produitService = new ProduitService(
+                    produitCompletDao, categorieDao, boutiqueLectureDao, db);
             PanierDao panierDao = new PanierDaoJdbc();
             PanierService panierService = new PanierService(
                     panierDao, offreDao, boutiqueLectureDao, db);
