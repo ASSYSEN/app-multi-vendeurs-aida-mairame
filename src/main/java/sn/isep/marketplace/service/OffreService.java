@@ -5,14 +5,24 @@ import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.Optional;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
+import java.util.logging.FileHandler;
+import java.util.logging.Logger;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import sn.isep.marketplace.util.ConnexionBd;
 
 import sn.isep.marketplace.dao.OffreDao;
 import sn.isep.marketplace.dao.BoutiqueLectureDao;
+import sn.isep.marketplace.dao.MouvementStockDao;
+import sn.isep.marketplace.dao.MouvementStockDaoJdbc;
 import sn.isep.marketplace.modele.Boutique;
+import sn.isep.marketplace.modele.MouvementStock;
 import sn.isep.marketplace.modele.Offre;
 import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.StatutBoutique;
+import sn.isep.marketplace.modele.TypeMouvement;
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.exception.AccesDonneesException;
 import sn.isep.marketplace.service.exception.AccesInterditException;
@@ -20,17 +30,32 @@ import sn.isep.marketplace.service.exception.BoutiqueInvalideException;
 import sn.isep.marketplace.service.exception.OffreDejaExistanteException;
 import sn.isep.marketplace.service.exception.OffreIntrouvableException;
 import sn.isep.marketplace.service.exception.OffreInvalideException;
+import sn.isep.marketplace.service.exception.ConflitVersionOffreException;
 
 public class OffreService {
     private final OffreDao dao;
     private final BoutiqueLectureDao boutiqueDao;
-    private final ConnexionBd db;
+    private final Supplier<Connection> ouvrirConnexion;
+    private final MouvementStockDao mouvementDao;
+    private final Consumer<String> journalAlerte;
     private static final String MESSAGE_DOUBLON = "Une offre existe déjà pour ce produit, cette boutique et cet état.";
 
     public OffreService(OffreDao dao, BoutiqueLectureDao boutiqueDao, ConnexionBd db) {
+        this(dao, boutiqueDao, new MouvementStockDaoJdbc(), () -> ouvrir(db), OffreService::ecrireAlerteDansJournal);
+    }
+
+    public OffreService(OffreDao dao, BoutiqueLectureDao boutiqueDao,
+                        MouvementStockDao mouvementDao, ConnexionBd db) {
+        this(dao, boutiqueDao, mouvementDao, () -> ouvrir(db), OffreService::ecrireAlerteDansJournal);
+    }
+
+    OffreService(OffreDao dao, BoutiqueLectureDao boutiqueDao, MouvementStockDao mouvementDao,
+                 Supplier<Connection> ouvrirConnexion, Consumer<String> journalAlerte) {
         this.dao = dao;
         this.boutiqueDao = boutiqueDao;
-        this.db = db;
+        this.mouvementDao = mouvementDao;
+        this.ouvrirConnexion = ouvrirConnexion;
+        this.journalAlerte = journalAlerte;
     }
 
     public Offre creer(Offre offre) {
@@ -139,6 +164,78 @@ public class OffreService {
         changerActivation(id, false);
     }
 
+    public void ajusterStock(Long idOffre, int nouveauStockPhysique, String motif) {
+        Utilisateur vendeur = vendeurConnecte();
+        validerId(idOffre, "offre");
+        if (nouveauStockPhysique < 0) {
+            throw new OffreInvalideException("Le nouveau stock physique ne peut pas être négatif.");
+        }
+        String motifValide = validerMotif(motif);
+        Offre ajustee = avecTransaction("Impossible d'ajuster le stock.", cx -> {
+            Offre offre = dao.trouverParId(cx, idOffre)
+                    .orElseThrow(() -> new OffreIntrouvableException(idOffre));
+            verifierBoutiqueDuVendeur(cx, offre.getBoutiqueId(), vendeur);
+            if (nouveauStockPhysique < offre.getStockReserve()) {
+                throw new OffreInvalideException("Le nouveau stock ne peut pas être inférieur au stock réservé.");
+            }
+            if (nouveauStockPhysique == offre.getStockPhysique()) {
+                throw new OffreInvalideException("Le nouveau stock est identique au stock actuel.");
+            }
+            int difference = Math.abs(nouveauStockPhysique - offre.getStockPhysique());
+            TypeMouvement type = nouveauStockPhysique > offre.getStockPhysique()
+                    ? TypeMouvement.ENTREE : TypeMouvement.SORTIE;
+            offre.setStockPhysique(nouveauStockPhysique);
+            if (!dao.mettreAJourStock(cx, offre)) throw new ConflitVersionOffreException(idOffre);
+            mouvementDao.enregistrer(cx, new MouvementStock(type, difference, motifValide, idOffre));
+            return offre;
+        });
+        if (ajustee.getSeuilAlerte() > 0 && ajustee.stockDisponible() < ajustee.getSeuilAlerte()) {
+            journalAlerte.accept("Stock sous le seuil d'alerte pour l'offre " + idOffre
+                    + " : disponible=" + ajustee.stockDisponible() + ", seuil=" + ajustee.getSeuilAlerte());
+        }
+    }
+
+    public List<MouvementStock> listerMouvements(Long idOffre) {
+        Utilisateur vendeur = vendeurConnecte();
+        validerId(idOffre, "offre");
+        return avecConnexion("Impossible de récupérer l'historique du stock.", cx -> {
+            Offre offre = dao.trouverParId(cx, idOffre)
+                    .orElseThrow(() -> new OffreIntrouvableException(idOffre));
+            verifierBoutiqueDuVendeur(cx, offre.getBoutiqueId(), vendeur);
+            return mouvementDao.listerParOffre(cx, idOffre, 0, 50);
+        });
+    }
+
+    private static String validerMotif(String motif) {
+        if (motif == null || motif.isBlank()) {
+            throw new OffreInvalideException("Le motif de l'ajustement est obligatoire.");
+        }
+        String normalise = motif.trim();
+        if (normalise.length() > 255) {
+            throw new OffreInvalideException("Le motif ne doit pas dépasser 255 caractères.");
+        }
+        return normalise;
+    }
+
+    private static void ecrireAlerteDansJournal(String message) {
+        FileHandler handler = null;
+        try {
+            Path fichier = Path.of("logs", "stock-alertes.log");
+            Files.createDirectories(fichier.getParent());
+            Logger journal = Logger.getLogger("sn.isep.marketplace.stock.alertes");
+            handler = new FileHandler(fichier.toString(), true);
+            handler.setFormatter(new java.util.logging.SimpleFormatter());
+            journal.addHandler(handler);
+            journal.setUseParentHandlers(false);
+            journal.warning(message);
+            journal.removeHandler(handler);
+        } catch (Exception ignored) {
+            // Une panne du journal ne doit pas interrompre un ajustement validé.
+        } finally {
+            if (handler != null) handler.close();
+        }
+    }
+
     private static void validerModification(Offre offre) {
         if (offre == null) {
             throw new OffreInvalideException("L'offre est obligatoire.");
@@ -206,15 +303,23 @@ public class OffreService {
     }
 
     private <T> T avecConnexion(String messageErreur, Operation<T> operation) {
-        try (Connection cx = db.ouvrir()) {
+        try (Connection cx = ouvrirConnexion.get()) {
             return operation.executer(cx);
         } catch (SQLException e) {
             throw new AccesDonneesException(messageErreur, e);
         }
     }
 
+    private static Connection ouvrir(ConnexionBd db) {
+        try {
+            return db.ouvrir();
+        } catch (SQLException e) {
+            throw new AccesDonneesException("Impossible d'ouvrir la connexion à la base.", e);
+        }
+    }
+
     private <T> T avecTransaction(String messageErreur, Operation<T> operation) {
-        try (Connection cx = db.ouvrir()) {
+        try (Connection cx = ouvrirConnexion.get()) {
             cx.setAutoCommit(false);
             try {
                 T resultat = operation.executer(cx);
