@@ -6,8 +6,19 @@ import java.math.BigDecimal;
 
 /** Simulateur local : accepte les paiements de montant strictement positif. */
 public class SimulateurPaiement implements PasserellePaiement {
+    private final boolean accepterPaiements;
+
+    public SimulateurPaiement() {
+        this(true);
+    }
+
+    public SimulateurPaiement(boolean accepterPaiements) {
+        this.accepterPaiements = accepterPaiements;
+    }
+
     @Override
     public boolean accepter(BigDecimal montant, MethodePaiement methode, String cleIdempotence) {
-        return montant != null && montant.signum() > 0 && methode != null && cleIdempotence != null;
+        return accepterPaiements && montant != null && montant.signum() > 0
+                && methode != null && cleIdempotence != null;
     }
 }

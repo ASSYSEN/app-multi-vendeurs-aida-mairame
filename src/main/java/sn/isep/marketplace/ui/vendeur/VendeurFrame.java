@@ -10,6 +10,7 @@ import sn.isep.marketplace.service.ProduitService;
 import sn.isep.marketplace.service.PanierService;
 import sn.isep.marketplace.service.CommandeService;
 import sn.isep.marketplace.service.AdresseLivraisonService;
+import sn.isep.marketplace.service.PaiementService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.client.pages.MonComptePanel;
@@ -58,6 +59,7 @@ public class VendeurFrame extends JFrame {
     private final PanierService panierService;
     private final CommandeService commandeService;
     private final AdresseLivraisonService adresseLivraisonService;
+    private final PaiementService paiementService;
     private final Utilisateur vendeur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
@@ -66,7 +68,8 @@ public class VendeurFrame extends JFrame {
     public VendeurFrame(UtilisateurService service, CategorieService categorieService,
                         OffreService offreService, BoutiqueServiceTemporaire boutiqueService,
                         ProduitService produitService, PanierService panierService,
-                        CommandeService commandeService, AdresseLivraisonService adresseLivraisonService) {
+                        CommandeService commandeService, AdresseLivraisonService adresseLivraisonService,
+                        PaiementService paiementService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
@@ -75,6 +78,7 @@ public class VendeurFrame extends JFrame {
         this.panierService = panierService;
         this.commandeService = commandeService;
         this.adresseLivraisonService = adresseLivraisonService;
+        this.paiementService = paiementService;
         this.vendeur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.VENDEUR)
                 .orElseThrow(() -> new IllegalStateException(
@@ -199,7 +203,7 @@ public class VendeurFrame extends JFrame {
         dispose();
         AuthFrame connexion = new AuthFrame(
                 service, categorieService, offreService, boutiqueService, produitService,
-                panierService, commandeService, adresseLivraisonService);
+                panierService, commandeService, adresseLivraisonService, paiementService);
         connexion.setVisible(true);
     }
 }

@@ -41,7 +41,7 @@ import java.util.Optional;
 
 /** Création transactionnelle des commandes à partir du panier client. */
 public class CommandeService {
-    private static final BigDecimal TAUX_DEFAUT = new BigDecimal("0.1000");
+    private static final BigDecimal TAUX_DEFAUT = new BigDecimal("0.10");
     private static final int TAILLE_MAX_HISTORIQUE = 50;
 
     private final PanierDao panierDao;

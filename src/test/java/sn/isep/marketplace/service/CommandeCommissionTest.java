@@ -31,7 +31,7 @@ class CommandeCommissionTest {
     }
 
     @Test void dixPourCentSontUtilisesQuandLesDeuxTauxSontAbsents() {
-        assertEquals(new BigDecimal("0.1000"),
+        assertEquals(new BigDecimal("0.10"),
                 CommandeService.determinerTauxCommission(boutique(null), categorie(null)));
     }
 
