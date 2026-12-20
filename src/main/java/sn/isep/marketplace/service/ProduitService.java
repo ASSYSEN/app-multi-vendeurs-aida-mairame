@@ -1,6 +1,7 @@
 package sn.isep.marketplace.service;
 
 import java.util.List;
+import java.util.Optional;
 
 import sn.isep.marketplace.dao.ProduitDao;
 import sn.isep.marketplace.modele.AttributProduit;
@@ -35,6 +36,17 @@ public class ProduitService {
             }
         }
         return produitDao.enregistrer(produit);
+    }
+
+    public Optional<Produit> trouverParId(Long id) {
+        if (id == null || id <= 0) {
+            throw new ProduitInvalideException("L'identifiant du produit est invalide.");
+        }
+        return produitDao.trouverParId(id);
+    }
+
+    public List<Produit> listerTous() {
+        return produitDao.listerTous();
     }
 
     private void exigerTexte(String valeur, String message) {

@@ -4,7 +4,7 @@ import sn.isep.marketplace.modele.EtatOffre;
 import sn.isep.marketplace.modele.Offre;
 import sn.isep.marketplace.modele.Produit;
 import sn.isep.marketplace.service.OffreService;
-import sn.isep.marketplace.service.ProduitServiceTemporaire;
+import sn.isep.marketplace.service.ProduitService;
 import sn.isep.marketplace.util.FormateurMontant;
 
 import javax.swing.JButton;
@@ -30,7 +30,7 @@ import java.util.Map;
 
 public class MesOffresPanel extends VendeurPagePanel {
     private final OffreService offreService;
-    private final ProduitServiceTemporaire produitService;
+    private final ProduitService produitService;
     private final DefaultTableModel modele = new DefaultTableModel(
             new String[]{"ID", "ID produit", "Prix", "État", "Stock disponible", "Seuil d'alerte", "Statut"}, 0) {
         @Override
@@ -42,7 +42,7 @@ public class MesOffresPanel extends VendeurPagePanel {
     private final JLabel etat = creerEtat("Chargement des offres…");
     private final Map<Long, Offre> offresParId = new HashMap<>();
 
-    public MesOffresPanel(OffreService offreService, ProduitServiceTemporaire produitService) {
+    public MesOffresPanel(OffreService offreService, ProduitService produitService) {
         super("Mes offres", "Publiez et gérez les offres de votre boutique.");
         this.offreService = offreService;
         this.produitService = produitService;

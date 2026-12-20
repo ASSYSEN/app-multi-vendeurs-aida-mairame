@@ -36,4 +36,9 @@ public class ProduitDaoFactice implements ProduitDao {
         }
         return resultat;
     }
+
+    @Override
+    public List<Produit> listerTous() {
+        return new ArrayList<>(produits.values());
+    }
 }

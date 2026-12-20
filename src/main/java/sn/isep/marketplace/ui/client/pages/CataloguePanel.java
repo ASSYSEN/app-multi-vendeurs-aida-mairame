@@ -6,7 +6,7 @@ import sn.isep.marketplace.modele.Boutique;
 import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.PanierService;
-import sn.isep.marketplace.service.ProduitServiceTemporaire;
+import sn.isep.marketplace.service.ProduitService;
 import sn.isep.marketplace.util.FormateurMontant;
 
 import javax.swing.BorderFactory;
@@ -33,13 +33,13 @@ public class CataloguePanel extends JPanel {
     private static final Color TEXTE_SECONDAIRE = new Color(100, 113, 107);
 
     private final OffreService offreService;
-    private final ProduitServiceTemporaire produitService;
+    private final ProduitService produitService;
     private final BoutiqueServiceTemporaire boutiqueService;
     private final PanierService panierService;
     private final JPanel cartes = new JPanel(new GridLayout(0, 3, 14, 14));
     private final JLabel etat = new JLabel(" ");
 
-    public CataloguePanel(OffreService offreService, ProduitServiceTemporaire produitService,
+    public CataloguePanel(OffreService offreService, ProduitService produitService,
                           BoutiqueServiceTemporaire boutiqueService, PanierService panierService) {
         super(new BorderLayout(0, 16));
         this.offreService = offreService;

@@ -12,4 +12,6 @@ public interface ProduitDao {
     Optional<Produit> trouverParId(Long id);
 
     List<Produit> listerParCategorie(Long categorieId);
+
+    List<Produit> listerTous();
 }
