@@ -19,6 +19,7 @@ import sn.isep.marketplace.modele.StatutBoutique;
 import sn.isep.marketplace.modele.StatutCommande;
 import sn.isep.marketplace.modele.SousCommande;
 import sn.isep.marketplace.modele.SousCommandeVendeur;
+import sn.isep.marketplace.modele.FiltreSousCommandes;
 import sn.isep.marketplace.modele.Utilisateur;
 import sn.isep.marketplace.service.exception.AccesDonneesException;
 import sn.isep.marketplace.service.exception.AccesInterditException;
@@ -40,6 +41,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.function.Supplier;
 
 /** Création transactionnelle des commandes à partir du panier client. */
 public class CommandeService {
@@ -52,18 +54,25 @@ public class CommandeService {
     private final ProduitLectureDaoTemporaire produitDao;
     private final CategorieDao categorieDao;
     private final BoutiqueLectureDao boutiqueDao;
-    private final ConnexionBd db;
+    private final Supplier<Connection> ouvrirConnexion;
 
     public CommandeService(PanierDao panierDao, CommandeDao commandeDao, OffreDao offreDao,
                            ProduitLectureDaoTemporaire produitDao, CategorieDao categorieDao,
                            BoutiqueLectureDao boutiqueDao, ConnexionBd db) {
+        this(panierDao, commandeDao, offreDao, produitDao, categorieDao, boutiqueDao,
+                () -> ouvrir(db));
+    }
+
+    CommandeService(PanierDao panierDao, CommandeDao commandeDao, OffreDao offreDao,
+                    ProduitLectureDaoTemporaire produitDao, CategorieDao categorieDao,
+                    BoutiqueLectureDao boutiqueDao, Supplier<Connection> ouvrirConnexion) {
         this.panierDao = panierDao;
         this.commandeDao = commandeDao;
         this.offreDao = offreDao;
         this.produitDao = produitDao;
         this.categorieDao = categorieDao;
         this.boutiqueDao = boutiqueDao;
-        this.db = db;
+        this.ouvrirConnexion = ouvrirConnexion;
     }
 
     /** Réserve le stock, crée les sous-commandes par boutique et vide le panier, atomiquement. */
@@ -132,12 +141,30 @@ public class CommandeService {
         });
     }
 
+    /** Charge les sous-commandes d'une commande appartenant au client connecté. */
+    public Commande trouverMaCommande(Long idCommande) {
+        Utilisateur client = clientConnecte();
+        if (idCommande == null || idCommande <= 0) {
+            throw new CommandeInvalideException("L'identifiant de commande est invalide.");
+        }
+        return avecTransaction("Impossible de récupérer le détail de la commande.", cx -> {
+            Commande commande = commandeDao.trouverParId(cx, idCommande)
+                    .orElseThrow(() -> new CommandeInvalideException("Commande introuvable."));
+            if (!client.getId().equals(commande.getIdUtilisateur())) {
+                throw new AccesInterditException("Vous ne pouvez pas consulter cette commande.");
+            }
+            return commande;
+        });
+    }
+
     /** Historique vendeur, toujours limité à la boutique du compte connecté. */
-    public List<SousCommandeVendeur> listerMesSousCommandes(int page, int taille) {
+    public List<SousCommandeVendeur> listerMesSousCommandes(int page, int taille,
+                                                            FiltreSousCommandes filtre) {
         Utilisateur vendeur = vendeurConnecte();
         if (page < 0 || taille <= 0) {
             throw new CommandeInvalideException("La page doit être positive ou nulle et la taille positive.");
         }
+        if (filtre == null) throw new CommandeInvalideException("Le filtre de sous-commandes est obligatoire.");
         int tailleDemandee = Math.min(taille, TAILLE_MAX_HISTORIQUE);
         return avecTransaction("Impossible de récupérer les sous-commandes de votre boutique.", cx -> {
             Boutique boutique = boutiqueDao.trouverParProprietaire(cx, vendeur.getId())
@@ -145,7 +172,7 @@ public class CommandeService {
             if (boutique.getStatut() != StatutBoutique.VALIDEE) {
                 throw new BoutiqueInvalideException("Votre boutique n'est pas validée.");
             }
-            return commandeDao.listerSousCommandesParBoutique(cx, boutique.getId(), page, tailleDemandee);
+            return commandeDao.listerSousCommandesParBoutique(cx, boutique.getId(), filtre, page, tailleDemandee);
         });
     }
 
@@ -283,7 +310,7 @@ public class CommandeService {
     }
 
     private <T> T avecTransaction(String message, Operation<T> operation) {
-        try (Connection cx = db.ouvrir()) {
+        try (Connection cx = ouvrirConnexion.get()) {
             cx.setAutoCommit(false);
             try {
                 T resultat = operation.executer(cx);
@@ -299,6 +326,11 @@ public class CommandeService {
         } catch (SQLException e) {
             throw new AccesDonneesException(message, e);
         }
+    }
+
+    private static Connection ouvrir(ConnexionBd db) {
+        try { return db.ouvrir(); }
+        catch (SQLException e) { throw new AccesDonneesException("Impossible d'ouvrir la connexion à la base.", e); }
     }
 
     private static void rollback(Connection cx, Exception cause) {

@@ -3,20 +3,27 @@ package sn.isep.marketplace.ui.client.pages;
 import sn.isep.marketplace.modele.Commande;
 import sn.isep.marketplace.modele.MethodePaiement;
 import sn.isep.marketplace.modele.Paiement;
+import sn.isep.marketplace.modele.Boutique;
+import sn.isep.marketplace.modele.EvenementSuivi;
+import sn.isep.marketplace.modele.SousCommande;
 import sn.isep.marketplace.modele.StatutCommande;
 import sn.isep.marketplace.modele.StatutPaiement;
+import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.CommandeService;
+import sn.isep.marketplace.service.ExpeditionService;
 import sn.isep.marketplace.service.PaiementService;
 import sn.isep.marketplace.util.FormateurMontant;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
+import javax.swing.JTabbedPane;
 import javax.swing.SwingWorker;
 import javax.swing.Timer;
 import javax.swing.table.DefaultTableModel;
@@ -33,19 +40,25 @@ public class CommandesPanel extends JPanel {
     private static final DateTimeFormatter FORMAT_DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
     private final CommandeService commandeService;
     private final PaiementService paiementService;
+    private final BoutiqueServiceTemporaire boutiqueService;
+    private final ExpeditionService expeditionService;
     private final DefaultTableModel modele = new DefaultTableModel(
             new String[]{"ID", "Date", "Échéance", "Statut", "Montant"}, 0) {
         @Override public boolean isCellEditable(int row, int column) { return false; }
     };
     private final JTable tableau = new JTable(modele);
     private final JButton payer = new JButton("Payer");
+    private final JButton suivre = new JButton("Suivi du colis");
     private final JButton actualiser = new JButton("Actualiser");
     private final JLabel etat = new JLabel(" ");
 
-    public CommandesPanel(CommandeService commandeService, PaiementService paiementService) {
+    public CommandesPanel(CommandeService commandeService, PaiementService paiementService,
+                          BoutiqueServiceTemporaire boutiqueService, ExpeditionService expeditionService) {
         super(new BorderLayout(0, 12));
         this.commandeService = commandeService;
         this.paiementService = paiementService;
+        this.boutiqueService = boutiqueService;
+        this.expeditionService = expeditionService;
         setBackground(new Color(246, 248, 247));
         setBorder(BorderFactory.createEmptyBorder(30, 32, 30, 32));
 
@@ -59,7 +72,10 @@ public class CommandesPanel extends JPanel {
         payer.setBackground(new Color(35, 132, 96));
         payer.setEnabled(false);
         payer.addActionListener(e -> confirmerPaiement());
+        suivre.setEnabled(false);
+        suivre.addActionListener(e -> afficherSuivi());
         actions.add(actualiser);
+        actions.add(suivre);
         actions.add(payer);
         JPanel entete = new JPanel(new BorderLayout());
         entete.setOpaque(false);
@@ -71,7 +87,12 @@ public class CommandesPanel extends JPanel {
         tableau.setAutoCreateRowSorter(true);
         tableau.getTableHeader().setReorderingAllowed(false);
         tableau.removeColumn(tableau.getColumnModel().getColumn(0));
-        tableau.getSelectionModel().addListSelectionListener(e -> { if (!e.getValueIsAdjusting()) actualiserEtatPaiement(); });
+        tableau.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) {
+                actualiserEtatPaiement();
+                suivre.setEnabled(commandeSelectionnee() != null);
+            }
+        });
         etat.setForeground(new Color(100, 113, 107));
         add(entete, BorderLayout.NORTH);
         add(new JScrollPane(tableau), BorderLayout.CENTER);
@@ -83,6 +104,7 @@ public class CommandesPanel extends JPanel {
     private void recharger() {
         actualiser.setEnabled(false);
         payer.setEnabled(false);
+        suivre.setEnabled(false);
         etat.setText("Chargement des commandes…");
         new SwingWorker<List<Commande>, Void>() {
             @Override protected List<Commande> doInBackground() { return commandeService.listerMesCommandes(0, 50); }
@@ -158,6 +180,78 @@ public class CommandesPanel extends JPanel {
             }
         }.execute();
     }
+
+    private void afficherSuivi() {
+        Commande selection = commandeSelectionnee();
+        if (selection == null) return;
+        suivre.setEnabled(false);
+        etat.setText("Chargement du suivi des colis…");
+        new SwingWorker<List<SuiviSousCommande>, Void>() {
+            @Override protected List<SuiviSousCommande> doInBackground() {
+                Commande commande = commandeService.trouverMaCommande(selection.getId());
+                java.util.ArrayList<SuiviSousCommande> suivis = new java.util.ArrayList<>();
+                for (SousCommande sousCommande : commande.getSousCommandes()) {
+                    Boutique boutique = boutiqueService.trouverParId(sousCommande.getIdBoutique()).orElse(null);
+                    List<EvenementSuivi> evenements = expeditionService.listerHistoriqueClient(sousCommande.getId());
+                    suivis.add(new SuiviSousCommande(sousCommande,
+                            boutique == null ? "Boutique " + sousCommande.getIdBoutique() : boutique.getNom(),
+                            evenements));
+                }
+                return suivis;
+            }
+
+            @Override protected void done() {
+                suivre.setEnabled(commandeSelectionnee() != null);
+                try {
+                    afficherHistorique(selection.getId(), get());
+                    etat.setText(" ");
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                    afficherErreur("Le chargement du suivi a été interrompu.");
+                } catch (ExecutionException e) {
+                    afficherErreur(messageErreur(e));
+                }
+            }
+        }.execute();
+    }
+
+    private void afficherHistorique(Long idCommande, List<SuiviSousCommande> suivis) {
+        if (suivis.isEmpty()) {
+            JOptionPane.showMessageDialog(this, "Cette commande ne contient aucune sous-commande.",
+                    "Suivi du colis", JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+        JTabbedPane onglets = new JTabbedPane();
+        for (SuiviSousCommande suivi : suivis) {
+            JPanel contenu = new JPanel(new BorderLayout(0, 8));
+            contenu.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
+            contenu.add(new JLabel("Statut : " + suivi.sousCommande().getStatut()), BorderLayout.NORTH);
+            if (suivi.evenements().isEmpty()) {
+                contenu.add(new JLabel("Aucun événement de suivi pour le moment."), BorderLayout.CENTER);
+            } else {
+                DefaultTableModel modeleSuivi = new DefaultTableModel(
+                        new String[]{"Date", "Statut", "Description"}, 0) {
+                    @Override public boolean isCellEditable(int row, int column) { return false; }
+                };
+                for (EvenementSuivi evenement : suivi.evenements()) {
+                    modeleSuivi.addRow(new Object[]{formaterDate(evenement.getDateHeure()),
+                            evenement.getStatut(), evenement.getDescription()});
+                }
+                JTable tableauSuivi = new JTable(modeleSuivi);
+                tableauSuivi.setRowHeight(26);
+                tableauSuivi.getTableHeader().setReorderingAllowed(false);
+                contenu.add(new JScrollPane(tableauSuivi), BorderLayout.CENTER);
+            }
+            onglets.addTab(suivi.nomBoutique(), contenu);
+        }
+        onglets.setPreferredSize(new java.awt.Dimension(720, Math.min(420, 150 + suivis.stream()
+                .mapToInt(s -> s.evenements().size()).max().orElse(0) * 32)));
+        JOptionPane.showMessageDialog(this, onglets, "Suivi du colis — commande "
+                + idCommande, JOptionPane.PLAIN_MESSAGE);
+    }
+
+    private record SuiviSousCommande(SousCommande sousCommande, String nomBoutique,
+                                     List<EvenementSuivi> evenements) { }
 
     private static String formaterDate(LocalDateTime date) {
         return date == null ? "—" : date.format(FORMAT_DATE);
