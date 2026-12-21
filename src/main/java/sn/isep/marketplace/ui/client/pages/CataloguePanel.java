@@ -7,6 +7,7 @@ import sn.isep.marketplace.service.BoutiqueServiceTemporaire;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.PanierService;
 import sn.isep.marketplace.service.ProduitService;
+import sn.isep.marketplace.ui.Theme;
 import sn.isep.marketplace.util.FormateurMontant;
 
 import javax.swing.BorderFactory;
@@ -14,20 +15,23 @@ import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
-import javax.swing.JScrollPane;
 import javax.swing.JTextArea;
+import javax.swing.SwingConstants;
 import java.awt.BorderLayout;
 import java.awt.Color;
+import java.awt.Component;
 import java.awt.Dimension;
+import java.awt.FlowLayout;
 import java.awt.Font;
 import java.awt.GridLayout;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
 /** Catalogue client affiché sous forme de cartes d'offres disponibles. */
 public class CataloguePanel extends JPanel {
-    private static final Color VERT = new Color(35, 132, 96);
+    private static final Color VERT = Theme.VERT;
     private static final Color FOND = new Color(246, 248, 247);
     private static final Color TEXTE = new Color(38, 49, 45);
     private static final Color TEXTE_SECONDAIRE = new Color(100, 113, 107);
@@ -37,7 +41,16 @@ public class CataloguePanel extends JPanel {
     private final BoutiqueServiceTemporaire boutiqueService;
     private final PanierService panierService;
     private final JPanel cartes = new JPanel(new GridLayout(0, 3, 14, 14));
+    private final JPanel zoneCatalogue = new JPanel(new BorderLayout(0, 10));
+    private final JPanel navigationPages = new JPanel(new FlowLayout(FlowLayout.CENTER, 8, 0));
+    private final JButton pagePrecedente = Theme.boutonSecondaire("Précédent");
+    private final JButton pageSuivante = Theme.boutonSecondaire("Suivant");
+    private final JLabel indicateurPage = new JLabel("Page 1 / 1");
+    private final List<JPanel> toutesLesCartes = new ArrayList<>();
     private final JLabel etat = new JLabel(" ");
+    private int colonnes = 3;
+    private int rangees = 1;
+    private int pageActuelle;
 
     public CataloguePanel(OffreService offreService, ProduitService produitService,
                           BoutiqueServiceTemporaire boutiqueService, PanierService panierService) {
@@ -54,20 +67,30 @@ public class CataloguePanel extends JPanel {
         JLabel titre = new JLabel("Catalogue");
         titre.setForeground(TEXTE);
         titre.setFont(new Font("SansSerif", Font.BOLD, 25));
-        JButton actualiser = new JButton("Actualiser");
+        JButton actualiser = Theme.boutonSecondaire("Actualiser");
         actualiser.addActionListener(e -> recharger());
         entete.add(titre, BorderLayout.WEST);
         entete.add(actualiser, BorderLayout.EAST);
 
         cartes.setBackground(FOND);
-        cartes.setBorder(BorderFactory.createEmptyBorder(4, 4, 4, 4));
+        cartes.setBorder(BorderFactory.createEmptyBorder(12, 4, 12, 4));
+        zoneCatalogue.setOpaque(false);
+        navigationPages.setOpaque(false);
+        pagePrecedente.addActionListener(e -> afficherPage(pageActuelle - 1));
+        pageSuivante.addActionListener(e -> afficherPage(pageActuelle + 1));
+        navigationPages.add(pagePrecedente);
+        navigationPages.add(indicateurPage);
+        navigationPages.add(pageSuivante);
+        zoneCatalogue.add(cartes, BorderLayout.NORTH);
+        zoneCatalogue.add(navigationPages, BorderLayout.SOUTH);
+        zoneCatalogue.addComponentListener(new java.awt.event.ComponentAdapter() {
+            @Override public void componentResized(java.awt.event.ComponentEvent e) {
+                ajusterPagination();
+            }
+        });
         etat.setForeground(TEXTE_SECONDAIRE);
         add(entete, BorderLayout.NORTH);
-        JScrollPane defilement = new JScrollPane(cartes,
-                JScrollPane.VERTICAL_SCROLLBAR_AS_NEEDED,
-                JScrollPane.HORIZONTAL_SCROLLBAR_NEVER);
-        defilement.setBorder(BorderFactory.createEmptyBorder());
-        add(defilement, BorderLayout.CENTER);
+        add(zoneCatalogue, BorderLayout.CENTER);
         add(etat, BorderLayout.SOUTH);
         recharger();
     }
@@ -89,20 +112,21 @@ public class CataloguePanel extends JPanel {
                 return new DonneesCatalogue(offres, produitsParId, boutiquesParId);
             }
             @Override protected void done() {
-                cartes.removeAll();
+                toutesLesCartes.clear();
                 try {
                     DonneesCatalogue donnees = get();
                     int nombreCartes = 0;
                     for (Offre offre : donnees.offres()) {
                         Produit produit = donnees.produitsParId().get(offre.getProduitId());
                         if (produit != null) {
-                            cartes.add(creerCarte(produit, offre,
+                            toutesLesCartes.add(creerCarte(produit, offre,
                                     donnees.boutiquesParId().getOrDefault(offre.getBoutiqueId(), "Boutique")));
                             nombreCartes++;
                         }
                     }
                     etat.setText(nombreCartes == 0 ? "Aucune offre disponible pour le moment."
                             : nombreCartes + " offre(s) disponible(s).");
+                    pageActuelle = 0;
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt(); etat.setText("Chargement interrompu.");
                 } catch (java.util.concurrent.ExecutionException e) {
@@ -110,83 +134,129 @@ public class CataloguePanel extends JPanel {
                     etat.setText(cause == null || cause.getMessage() == null || cause.getMessage().isBlank()
                             ? "Impossible de récupérer le catalogue." : cause.getMessage());
                 }
-                cartes.revalidate(); cartes.repaint();
+                afficherPage(pageActuelle);
             }
         }.execute();
+    }
+
+    private void ajusterPagination() {
+        int nouvellesColonnes = zoneCatalogue.getWidth() >= 760 ? 3 : 2;
+        int hauteurCartes = Math.max(1, zoneCatalogue.getHeight()
+                - navigationPages.getPreferredSize().height - 10 - 24);
+        int nouvellesRangees = Math.max(1, Math.min(2, (hauteurCartes + 14) / (330 + 14)));
+        if (nouvellesColonnes != colonnes || nouvellesRangees != rangees) {
+            colonnes = nouvellesColonnes;
+            rangees = nouvellesRangees;
+            afficherPage(pageActuelle);
+        }
+    }
+
+    private void afficherPage(int page) {
+        int taillePage = colonnes * rangees;
+        int pages = Math.max(1, (toutesLesCartes.size() + taillePage - 1) / taillePage);
+        pageActuelle = Math.max(0, Math.min(page, pages - 1));
+        cartes.removeAll();
+        int debut = pageActuelle * taillePage;
+        int fin = Math.min(toutesLesCartes.size(), debut + taillePage);
+        for (int i = debut; i < fin; i++) cartes.add(toutesLesCartes.get(i));
+        ((GridLayout) cartes.getLayout()).setColumns(colonnes);
+        indicateurPage.setText("Page " + (pageActuelle + 1) + " / " + pages);
+        pagePrecedente.setEnabled(pageActuelle > 0);
+        pageSuivante.setEnabled(pageActuelle + 1 < pages);
+        cartes.revalidate();
+        cartes.repaint();
     }
 
     private record DonneesCatalogue(List<Offre> offres, Map<Long, Produit> produitsParId,
                                     Map<Long, String> boutiquesParId) { }
     private JPanel creerCarte(Produit produit, Offre offre, String nomBoutique) {
-        JPanel carte = new JPanel(new BorderLayout(0, 9));
-        carte.setPreferredSize(new Dimension(180, 180));
-        carte.setMinimumSize(new Dimension(0, 0));
-        carte.setBackground(Color.WHITE);
-        carte.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(220, 230, 224)),
-                BorderFactory.createEmptyBorder(16, 16, 16, 16)));
+        JPanel carte = new JPanel(new BorderLayout(0, 0));
+        carte.setMinimumSize(new Dimension(0, 310));
+        carte.setPreferredSize(new Dimension(250, 330));
+        carte.setBackground(Theme.SURFACE);
+        carte.setBorder(BorderFactory.createLineBorder(Theme.BORDURE));
 
-        JLabel nom = new JLabel(produit.getNom());
-        nom.setForeground(TEXTE);
-        nom.setFont(new Font("SansSerif", Font.BOLD, 17));
+        JPanel zoneBadge = new JPanel(new FlowLayout(FlowLayout.RIGHT, 0, 0));
+        zoneBadge.setBackground(Theme.SURFACE);
+        zoneBadge.setBorder(BorderFactory.createEmptyBorder(10, 14, 0, 14));
+        JLabel badge = new JLabel(offre.getEtat().name());
+        badge.setOpaque(true);
+        badge.setForeground(Color.WHITE);
+        badge.setBackground(offre.getEtat().name().equals("NEUF") ? Theme.VERT : new Color(190, 112, 34));
+        badge.setBorder(BorderFactory.createEmptyBorder(4, 8, 4, 8));
+        badge.setFont(Theme.POLICE_STANDARD.deriveFont(Font.BOLD, 11f));
+        zoneBadge.add(badge);
+
+        JPanel contenu = new JPanel();
+        contenu.setOpaque(false);
+        contenu.setLayout(new javax.swing.BoxLayout(contenu, javax.swing.BoxLayout.Y_AXIS));
+        contenu.setBorder(BorderFactory.createEmptyBorder(12, 14, 8, 14));
+
+        JTextArea nom = new JTextArea(produit.getNom());
+        nom.setRows(2);
+        nom.setLineWrap(true);
+        nom.setWrapStyleWord(true);
+        nom.setEditable(false);
+        nom.setFocusable(false);
+        nom.setOpaque(false);
+        nom.setForeground(Theme.TEXTE);
+        nom.setFont(Theme.POLICE_STANDARD.deriveFont(Font.BOLD, 17f));
+        nom.setToolTipText(produit.getNom());
+        nom.setAlignmentX(Component.LEFT_ALIGNMENT);
+        nom.setMaximumSize(new Dimension(Integer.MAX_VALUE, 42));
+        contenu.add(nom);
 
         String marque = produit.getMarque() == null || produit.getMarque().isBlank()
-                ? "" : "Marque : " + produit.getMarque();
-        JTextArea description = new JTextArea(produit.getDescription() == null
-                ? "Aucune description." : produit.getDescription());
-        description.setRows(2);
-        description.setLineWrap(true);
-        description.setWrapStyleWord(true);
-        description.setEditable(false);
-        description.setFocusable(false);
-        description.setOpaque(false);
-        description.setForeground(TEXTE_SECONDAIRE);
-        description.setFont(new Font("SansSerif", Font.PLAIN, 13));
+                ? " " : "Marque : " + produit.getMarque();
+        JLabel marqueLabel = ligne(marque, Theme.TEXTE_SECONDAIRE, Theme.POLICE_STANDARD, 20);
+        contenu.add(marqueLabel);
 
-        JPanel details = new JPanel(new BorderLayout(0, 5));
-        details.setOpaque(false);
-        JLabel marqueLabel = new JLabel(marque);
-        marqueLabel.setForeground(TEXTE_SECONDAIRE);
-        details.add(marqueLabel, BorderLayout.NORTH);
-        JPanel informationsProduit = new JPanel(new BorderLayout(0, 4));
-        informationsProduit.setOpaque(false);
-        informationsProduit.add(description, BorderLayout.NORTH);
         String valeursAttributs = produit.getAttributs().stream()
                 .map(sn.isep.marketplace.modele.AttributProduit::toString)
                 .collect(java.util.stream.Collectors.joining(" · "));
         if (!valeursAttributs.isBlank()) {
-            JTextArea attributs = new JTextArea(valeursAttributs);
-            attributs.setRows(2); attributs.setLineWrap(true); attributs.setWrapStyleWord(true);
-            attributs.setEditable(false); attributs.setFocusable(false); attributs.setOpaque(false);
-            attributs.setForeground(TEXTE_SECONDAIRE); attributs.setFont(new Font("SansSerif", Font.PLAIN, 12));
-            informationsProduit.add(attributs, BorderLayout.CENTER);
+            JLabel attributs = ligne(valeursAttributs, Theme.TEXTE_SECONDAIRE,
+                    Theme.POLICE_STANDARD.deriveFont(12f), 20);
+            attributs.setToolTipText(valeursAttributs);
+            contenu.add(attributs);
         }
-        details.add(informationsProduit, BorderLayout.CENTER);
-        JLabel vendeur = new JLabel("Vendu par " + nomBoutique);
-        vendeur.setForeground(TEXTE_SECONDAIRE);
-        vendeur.setFont(new Font("SansSerif", Font.ITALIC, 12));
-        details.add(vendeur, BorderLayout.SOUTH);
 
-        JPanel pied = new JPanel(new BorderLayout(0, 5));
-        pied.setOpaque(false);
-        JLabel prix = new JLabel(FormateurMontant.formater(offre.getPrix()));
-        prix.setForeground(VERT);
-        prix.setFont(new Font("SansSerif", Font.BOLD, 18));
-        JLabel informations = new JLabel(offre.getEtat() + " · " + offre.stockDisponible() + " disponible(s)");
-        informations.setForeground(TEXTE_SECONDAIRE);
-        pied.add(prix, BorderLayout.NORTH);
-        JPanel piedDetails = new JPanel(new BorderLayout(0, 5));
-        piedDetails.setOpaque(false);
-        piedDetails.add(informations, BorderLayout.NORTH);
-        JButton ajouter = new JButton("Ajouter au panier");
+        contenu.add(ligne("Vendu par " + nomBoutique, Theme.TEXTE_SECONDAIRE,
+                Theme.POLICE_STANDARD.deriveFont(Font.ITALIC, 12f), 20));
+        JLabel prix = ligne(FormateurMontant.formater(offre.getPrix()), VERT,
+                Theme.POLICE_STANDARD.deriveFont(Font.BOLD, 20f), 28);
+        contenu.add(prix);
+
+        int stockDisponible = offre.stockDisponible();
+        JLabel stock = ligne(stockDisponible == 0 ? "Épuisé"
+                        : stockDisponible <= 5 ? "Dernières unités · " + stockDisponible + " disponible(s)"
+                        : stockDisponible + " disponible(s)",
+                stockDisponible == 0 ? Theme.TEXTE_SECONDAIRE
+                        : stockDisponible <= 5 ? new Color(190, 112, 34) : Theme.TEXTE_SECONDAIRE,
+                Theme.POLICE_STANDARD.deriveFont(Font.BOLD, 12f), 20);
+        contenu.add(stock);
+
+        JPanel zoneBouton = new JPanel(new BorderLayout());
+        zoneBouton.setOpaque(false);
+        zoneBouton.setBorder(BorderFactory.createEmptyBorder(0, 14, 14, 14));
+        JButton ajouter = Theme.boutonPrincipal("Ajouter au panier");
+        ajouter.setEnabled(stockDisponible > 0);
         ajouter.addActionListener(e -> ajouterAuPanier(offre));
-        piedDetails.add(ajouter, BorderLayout.SOUTH);
-        pied.add(piedDetails, BorderLayout.CENTER);
+        zoneBouton.add(ajouter, BorderLayout.CENTER);
 
-        carte.add(nom, BorderLayout.NORTH);
-        carte.add(details, BorderLayout.CENTER);
-        carte.add(pied, BorderLayout.SOUTH);
+        carte.add(zoneBadge, BorderLayout.NORTH);
+        carte.add(contenu, BorderLayout.CENTER);
+        carte.add(zoneBouton, BorderLayout.SOUTH);
         return carte;
+    }
+
+    private static JLabel ligne(String texte, Color couleur, Font police, int hauteur) {
+        JLabel label = new JLabel(texte);
+        label.setForeground(couleur);
+        label.setFont(police);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        label.setMaximumSize(new Dimension(Integer.MAX_VALUE, hauteur));
+        return label;
     }
 
     private void ajouterAuPanier(Offre offre) {

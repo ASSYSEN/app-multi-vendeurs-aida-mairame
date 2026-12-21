@@ -262,6 +262,7 @@ public class PanierPanel extends JPanel {
         formulaire.add(new JLabel("Nom du destinataire :")); formulaire.add(destinataire);
         formulaire.add(new JLabel("Adresse de livraison :")); formulaire.add(selectionAdresse);
         formulaire.add(messageAdresse);
+        sn.isep.marketplace.ui.Theme.appliquer(formulaire);
         while (true) {
             int choix = JOptionPane.showConfirmDialog(this, formulaire, "Adresse de livraison",
                     JOptionPane.OK_CANCEL_OPTION, JOptionPane.PLAIN_MESSAGE);

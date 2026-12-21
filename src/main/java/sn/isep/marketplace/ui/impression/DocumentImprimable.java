@@ -1,23 +1,25 @@
 package sn.isep.marketplace.ui.impression;
 
 import javax.swing.BorderFactory;
-import javax.swing.JButton;
-import javax.swing.JDialog;
 import javax.swing.JEditorPane;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
-import javax.swing.SwingUtilities;
 import java.awt.BorderLayout;
 import java.awt.Component;
 import java.awt.Dimension;
-import java.awt.FlowLayout;
 import java.awt.Font;
-import java.awt.Window;
+import java.awt.Graphics2D;
+import java.awt.print.PageFormat;
+import java.awt.print.Paper;
+import java.awt.print.Printable;
 import java.awt.print.PrinterException;
+import java.awt.image.BufferedImage;
 import java.text.MessageFormat;
 import java.time.LocalDate;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
 
 /** Base commune des documents d'impression et de leur aperçu Swing. */
 public abstract class DocumentImprimable extends JPanel {
@@ -37,37 +39,61 @@ public abstract class DocumentImprimable extends JPanel {
     }
 
     public final void imprimer() throws PrinterException {
-        contenu.print(new MessageFormat("LoumaBi — " + titreImprimable()),
-                new MessageFormat("Page {0}"), true, null, null, true);
+        contenu.print(enteteImpression(), piedDePage(), true, null, null, true);
     }
 
     public final void ouvrirApercu(Component parent) {
-        Window parentFenetre = SwingUtilities.getWindowAncestor(parent);
-        JDialog apercu = new JDialog(parentFenetre, "Aperçu — " + titreImprimable(),
-                java.awt.Dialog.ModalityType.APPLICATION_MODAL);
-        apercu.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-        JPanel racine = new JPanel(new BorderLayout(0, 10));
-        racine.setBorder(BorderFactory.createEmptyBorder(12, 12, 12, 12));
-        racine.add(this, BorderLayout.CENTER);
-        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-        JButton imprimer = new JButton("Imprimer");
-        JButton fermer = new JButton("Fermer");
-        imprimer.addActionListener(e -> {
+        ApercuImpressionDialog apercu = new ApercuImpressionDialog(parent, titreImprimable(), rendrePages(), () -> {
             try {
                 imprimer();
             } catch (PrinterException ex) {
-                JOptionPane.showMessageDialog(apercu, "Impossible d'imprimer le document : " + ex.getMessage(),
+                JOptionPane.showMessageDialog(parent, "Impossible d'imprimer le document : " + ex.getMessage(),
                         "Impression", JOptionPane.ERROR_MESSAGE);
             }
         });
-        fermer.addActionListener(e -> apercu.dispose());
-        actions.add(imprimer);
-        actions.add(fermer);
-        racine.add(actions, BorderLayout.SOUTH);
-        apercu.setContentPane(racine);
-        apercu.setSize(1050, 720);
-        apercu.setLocationRelativeTo(parent);
         apercu.setVisible(true);
+    }
+
+    private List<BufferedImage> rendrePages() {
+        PageFormat format = formatA4();
+        Printable printable = contenu.getPrintable(enteteImpression(), piedDePage());
+        ArrayList<BufferedImage> pages = new ArrayList<>();
+        final double echelle = 1.5;
+        for (int numeroPage = 0; numeroPage < 500; numeroPage++) {
+            int largeur = (int) Math.ceil(format.getWidth() * echelle);
+            int hauteur = (int) Math.ceil(format.getHeight() * echelle);
+            BufferedImage image = new BufferedImage(largeur, hauteur, BufferedImage.TYPE_INT_RGB);
+            Graphics2D graphics = image.createGraphics();
+            graphics.setColor(java.awt.Color.WHITE);
+            graphics.fillRect(0, 0, largeur, hauteur);
+            graphics.scale(echelle, echelle);
+            try {
+                if (printable.print(graphics, format, numeroPage) == Printable.NO_SUCH_PAGE) break;
+                pages.add(image);
+            } catch (PrinterException e) {
+                throw new IllegalStateException("Impossible de préparer l'aperçu d'impression.", e);
+            } finally {
+                graphics.dispose();
+            }
+        }
+        return pages;
+    }
+
+    private MessageFormat enteteImpression() {
+        return new MessageFormat("LoumaBi — " + titreImprimable());
+    }
+
+    private static MessageFormat piedDePage() {
+        return new MessageFormat("Page {0}");
+    }
+
+    private static PageFormat formatA4() {
+        Paper papier = new Paper();
+        papier.setSize(595, 842);
+        papier.setImageableArea(36, 36, 523, 770);
+        PageFormat format = new PageFormat();
+        format.setPaper(papier);
+        return format;
     }
 
     protected abstract String titreImprimable();

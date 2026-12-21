@@ -13,6 +13,8 @@ import sn.isep.marketplace.service.AdresseLivraisonService;
 import sn.isep.marketplace.service.PaiementService;
 import sn.isep.marketplace.service.ExpeditionService;
 import sn.isep.marketplace.service.ReleveService;
+import sn.isep.marketplace.service.TableauDeBordService;
+import sn.isep.marketplace.service.AdministrationService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.client.pages.MonComptePanel;
@@ -64,6 +66,8 @@ public class VendeurFrame extends JFrame {
     private final PaiementService paiementService;
     private final ExpeditionService expeditionService;
     private final ReleveService releveService;
+    private final TableauDeBordService tableauDeBordService;
+    private final AdministrationService administrationService;
     private final Utilisateur vendeur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
@@ -75,7 +79,8 @@ public class VendeurFrame extends JFrame {
                         ProduitService produitService, PanierService panierService,
                         CommandeService commandeService, AdresseLivraisonService adresseLivraisonService,
                         PaiementService paiementService, ExpeditionService expeditionService,
-                        ReleveService releveService) {
+                        ReleveService releveService, TableauDeBordService tableauDeBordService,
+                        AdministrationService administrationService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
@@ -87,6 +92,8 @@ public class VendeurFrame extends JFrame {
         this.paiementService = paiementService;
         this.expeditionService = expeditionService;
         this.releveService = releveService;
+        this.tableauDeBordService = tableauDeBordService;
+        this.administrationService = administrationService;
         this.vendeur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.VENDEUR)
                 .orElseThrow(() -> new IllegalStateException(
@@ -103,6 +110,7 @@ public class VendeurFrame extends JFrame {
         racine.add(creerMenu(), BorderLayout.WEST);
         racine.add(creerZonePrincipale(), BorderLayout.CENTER);
         setContentPane(racine);
+        sn.isep.marketplace.ui.Theme.appliquer(racine);
         afficherPage(TABLEAU_DE_BORD);
     }
 
@@ -184,7 +192,8 @@ public class VendeurFrame extends JFrame {
         barre.add(role, BorderLayout.EAST);
 
         pages.setBackground(FOND);
-        pages.add(new TableauDeBordVendeurPanel(), TABLEAU_DE_BORD);
+        pages.add(new TableauDeBordVendeurPanel(tableauDeBordService,
+                () -> afficherPage(SOUS_COMMANDES), () -> afficherPage(STOCKS)), TABLEAU_DE_BORD);
         pages.add(new MesOffresPanel(offreService, produitService, categorieService), OFFRES);
         pages.add(new StocksPanel(offreService, produitService), STOCKS);
         sousCommandesPanel = new SousCommandesPanel(commandeService, expeditionService);
@@ -205,7 +214,8 @@ public class VendeurFrame extends JFrame {
         boutonsNavigation.forEach((nom, bouton) -> {
             boolean actif = nom.equals(nomPage);
             bouton.setSelected(actif);
-            bouton.setBackground(actif ? VERT : VERT_FONCE);
+            bouton.setBackground(actif ? Color.WHITE : VERT_FONCE);
+            bouton.setForeground(actif ? VERT_FONCE : Color.WHITE);
             bouton.setFont(bouton.getFont().deriveFont(actif ? Font.BOLD : Font.PLAIN));
         });
     }
@@ -216,7 +226,7 @@ public class VendeurFrame extends JFrame {
         AuthFrame connexion = new AuthFrame(
                 service, categorieService, offreService, boutiqueService, produitService,
                 panierService, commandeService, adresseLivraisonService, paiementService, expeditionService,
-                releveService);
+                releveService, tableauDeBordService, administrationService);
         connexion.setVisible(true);
     }
 }

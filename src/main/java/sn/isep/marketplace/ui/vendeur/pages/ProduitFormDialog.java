@@ -93,6 +93,7 @@ final class ProduitFormDialog extends JDialog {
         actions.add(annuler); actions.add(enregistrer);
         add(new JScrollPane(formulaire), BorderLayout.CENTER);
         add(actions, BorderLayout.SOUTH);
+        sn.isep.marketplace.ui.Theme.appliquer(getContentPane());
     }
 
     private void chargerCategories(CategorieService service) {

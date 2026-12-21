@@ -24,6 +24,10 @@ import sn.isep.marketplace.dao.ExpeditionDao;
 import sn.isep.marketplace.dao.ExpeditionDaoJdbc;
 import sn.isep.marketplace.dao.ReleveDao;
 import sn.isep.marketplace.dao.ReleveDaoJdbc;
+import sn.isep.marketplace.dao.TableauDeBordDao;
+import sn.isep.marketplace.dao.TableauDeBordDaoJdbc;
+import sn.isep.marketplace.dao.AdministrationLectureDao;
+import sn.isep.marketplace.dao.AdministrationLectureDaoJdbc;
 import sn.isep.marketplace.dao.ProduitLectureDaoJdbcTemporaire;
 import sn.isep.marketplace.dao.ProduitLectureDaoTemporaire;
 import sn.isep.marketplace.service.CategorieService;
@@ -38,6 +42,8 @@ import sn.isep.marketplace.service.PaiementService;
 import sn.isep.marketplace.service.SimulateurPaiement;
 import sn.isep.marketplace.service.ExpeditionService;
 import sn.isep.marketplace.service.ReleveService;
+import sn.isep.marketplace.service.TableauDeBordService;
+import sn.isep.marketplace.service.AdministrationService;
 import sn.isep.marketplace.service.TransporteurSimuleur;
 import sn.isep.marketplace.util.ConnexionBd;
 import sn.isep.marketplace.ui.AuthFrame;
@@ -96,11 +102,15 @@ public class Main {
                     boutiqueLectureDao, new TransporteurSimuleur(), db);
             ReleveDao releveDao = new ReleveDaoJdbc();
             ReleveService releveService = new ReleveService(releveDao, db);
+            TableauDeBordDao tableauDeBordDao = new TableauDeBordDaoJdbc();
+            TableauDeBordService tableauDeBordService = new TableauDeBordService(tableauDeBordDao, db);
+            AdministrationLectureDao administrationLectureDao = new AdministrationLectureDaoJdbc();
+            AdministrationService administrationService = new AdministrationService(administrationLectureDao, db);
             SwingUtilities.invokeLater(() -> {
                 AuthFrame fenetre = new AuthFrame(
                         service, categorieService, offreService, boutiqueService, produitService,
                         panierService, commandeService, adresseLivraisonService, paiementService, expeditionService,
-                        releveService);
+                        releveService, tableauDeBordService, administrationService);
                 fenetre.setVisible(true);
             });
 

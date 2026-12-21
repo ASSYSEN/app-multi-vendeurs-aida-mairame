@@ -13,6 +13,8 @@ import sn.isep.marketplace.service.AdresseLivraisonService;
 import sn.isep.marketplace.service.PaiementService;
 import sn.isep.marketplace.service.ExpeditionService;
 import sn.isep.marketplace.service.ReleveService;
+import sn.isep.marketplace.service.TableauDeBordService;
+import sn.isep.marketplace.service.AdministrationService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.admin.pages.BoutiquesPanel;
@@ -63,6 +65,8 @@ public class AdminFrame extends JFrame {
     private final PaiementService paiementService;
     private final ExpeditionService expeditionService;
     private final ReleveService releveService;
+    private final TableauDeBordService tableauDeBordService;
+    private final AdministrationService administrationService;
     private final Utilisateur administrateur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
@@ -73,7 +77,8 @@ public class AdminFrame extends JFrame {
                       ProduitService produitService, PanierService panierService,
                       CommandeService commandeService, AdresseLivraisonService adresseLivraisonService,
                       PaiementService paiementService, ExpeditionService expeditionService,
-                      ReleveService releveService) {
+                      ReleveService releveService, TableauDeBordService tableauDeBordService,
+                      AdministrationService administrationService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
@@ -85,6 +90,8 @@ public class AdminFrame extends JFrame {
         this.paiementService = paiementService;
         this.expeditionService = expeditionService;
         this.releveService = releveService;
+        this.tableauDeBordService = tableauDeBordService;
+        this.administrationService = administrationService;
         this.administrateur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.ADMIN)
                 .orElseThrow(() -> new IllegalStateException(
@@ -101,6 +108,7 @@ public class AdminFrame extends JFrame {
         racine.add(creerMenu(), BorderLayout.WEST);
         racine.add(creerZonePrincipale(), BorderLayout.CENTER);
         setContentPane(racine);
+        sn.isep.marketplace.ui.Theme.appliquer(racine);
         afficherPage(TABLEAU_DE_BORD);
     }
 
@@ -182,12 +190,12 @@ public class AdminFrame extends JFrame {
         barre.add(nom, BorderLayout.EAST);
 
         pages.setBackground(FOND);
-        pages.add(new TableauDeBordPanel(), TABLEAU_DE_BORD);
+        pages.add(new TableauDeBordPanel(tableauDeBordService, () -> afficherPage(BOUTIQUES)), TABLEAU_DE_BORD);
         pages.add(new UtilisateursPanel(service), UTILISATEURS);
-        pages.add(new BoutiquesPanel(boutiqueService, administrateur), BOUTIQUES);
+        pages.add(new BoutiquesPanel(boutiqueService, administrationService, administrateur), BOUTIQUES);
         pages.add(new CategoriesPanel(categorieService), CATEGORIES);
-        pages.add(new CommandesPanel(), COMMANDES);
-        pages.add(new PaiementsPanel(), PAIEMENTS);
+        pages.add(new CommandesPanel(administrationService), COMMANDES);
+        pages.add(new PaiementsPanel(administrationService), PAIEMENTS);
 
         zone.add(barre, BorderLayout.NORTH);
         zone.add(pages, BorderLayout.CENTER);
@@ -199,7 +207,8 @@ public class AdminFrame extends JFrame {
         boutonsNavigation.forEach((nom, bouton) -> {
             boolean actif = nom.equals(nomPage);
             bouton.setSelected(actif);
-            bouton.setBackground(actif ? VERT : VERT_FONCE);
+            bouton.setBackground(actif ? Color.WHITE : VERT_FONCE);
+            bouton.setForeground(actif ? VERT_FONCE : Color.WHITE);
             bouton.setFont(bouton.getFont().deriveFont(actif ? Font.BOLD : Font.PLAIN));
         });
     }
@@ -210,7 +219,7 @@ public class AdminFrame extends JFrame {
         AuthFrame connexion = new AuthFrame(
                 service, categorieService, offreService, boutiqueService, produitService,
                 panierService, commandeService, adresseLivraisonService, paiementService, expeditionService,
-                releveService);
+                releveService, tableauDeBordService, administrationService);
         connexion.setVisible(true);
     }
 }

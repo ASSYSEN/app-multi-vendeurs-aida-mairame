@@ -304,6 +304,7 @@ public class SousCommandesPanel extends VendeurPagePanel {
         contenu.add(formulaire, BorderLayout.CENTER);
         contenu.add(boutons, BorderLayout.SOUTH);
         dialogue.setContentPane(contenu);
+        sn.isep.marketplace.ui.Theme.appliquer(contenu);
         dialogue.pack();
         dialogue.setLocationRelativeTo(this);
         dialogue.setVisible(true);

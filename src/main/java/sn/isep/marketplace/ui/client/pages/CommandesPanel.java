@@ -315,6 +315,7 @@ public class CommandesPanel extends JPanel {
         }
         onglets.setPreferredSize(new java.awt.Dimension(720, Math.min(420, 150 + suivis.stream()
                 .mapToInt(s -> s.evenements().size()).max().orElse(0) * 32)));
+        sn.isep.marketplace.ui.Theme.appliquer(onglets);
         JOptionPane.showMessageDialog(this, onglets, "Suivi du colis — commande "
                 + idCommande, JOptionPane.PLAIN_MESSAGE);
     }

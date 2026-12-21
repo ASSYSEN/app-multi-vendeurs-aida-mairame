@@ -251,6 +251,7 @@ public class StocksPanel extends VendeurPagePanel {
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT));
         actions.add(annuler); actions.add(enregistrer);
         dialogue.add(formulaire, BorderLayout.CENTER); dialogue.add(actions, BorderLayout.SOUTH);
+        sn.isep.marketplace.ui.Theme.appliquer(dialogue.getContentPane());
         dialogue.pack(); dialogue.setLocationRelativeTo(this);
         dialogue.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         dialogue.addWindowListener(new WindowAdapter() {

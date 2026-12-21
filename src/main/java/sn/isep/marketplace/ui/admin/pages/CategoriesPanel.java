@@ -152,6 +152,7 @@ public class CategoriesPanel extends AdminPagePanel {
         formulaire.add(taux);
         formulaire.add(new JLabel("Catégorie parente :"));
         formulaire.add(parent);
+        sn.isep.marketplace.ui.Theme.appliquer(formulaire);
 
         String titre = existante == null ? "Ajouter une catégorie" : "Modifier une catégorie";
         int choix = JOptionPane.showConfirmDialog(

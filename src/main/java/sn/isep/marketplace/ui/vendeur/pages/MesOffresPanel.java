@@ -7,6 +7,7 @@ import sn.isep.marketplace.modele.Produit;
 import sn.isep.marketplace.service.CategorieService;
 import sn.isep.marketplace.service.OffreService;
 import sn.isep.marketplace.service.ProduitService;
+import sn.isep.marketplace.ui.Theme;
 import sn.isep.marketplace.util.FormateurMontant;
 
 import javax.swing.*;
@@ -33,6 +34,9 @@ public class MesOffresPanel extends VendeurPagePanel {
     };
     private final JTable tableau = new JTable(modele);
     private final JLabel etat = creerEtat("Chargement des offres…");
+    private final JLabel compteur = creerEtat("0 offre(s).");
+    private final JButton activer = Theme.boutonSecondaire("Activer");
+    private final JButton desactiver = Theme.boutonDanger("Désactiver");
     private final Map<Long, Offre> offresParId = new HashMap<>();
     private final Map<Long, Produit> produitsParId = new HashMap<>();
     private boolean operationEnCours;
@@ -43,29 +47,59 @@ public class MesOffresPanel extends VendeurPagePanel {
         this.offreService = offreService;
         this.produitService = produitService;
         this.categorieService = categorieService;
-        JPanel contenu = new JPanel(new BorderLayout(0, 12)); contenu.setOpaque(false);
+        JPanel contenu = new JPanel(new BorderLayout(0, Theme.ESPACEMENT)); contenu.setOpaque(false);
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0)); actions.setOpaque(false);
-        JButton ajouter = new JButton("Nouvelle offre");
-        JButton modifier = new JButton("Modifier le prix");
-        JButton activer = new JButton("Activer");
-        JButton desactiver = new JButton("Désactiver");
-        JButton actualiser = new JButton("Actualiser");
+        JButton ajouter = Theme.boutonPrincipal("Nouvelle offre");
+        JButton modifier = Theme.boutonSecondaire("Modifier le prix");
+        activer.setEnabled(false);
+        desactiver.setEnabled(false);
+        JButton actualiser = Theme.boutonSecondaire("Actualiser");
         ajouter.addActionListener(e -> ouvrirRechercheProduit());
         modifier.addActionListener(e -> modifierOffreSelectionnee());
         activer.addActionListener(e -> changerActivation(true));
         desactiver.addActionListener(e -> changerActivation(false));
         actualiser.addActionListener(e -> rechargerOffres());
+        tableau.getSelectionModel().addListSelectionListener(e -> {
+            if (!e.getValueIsAdjusting()) actualiserBoutonsActivation(activer, desactiver);
+        });
         actions.add(ajouter); actions.add(modifier); actions.add(activer); actions.add(desactiver); actions.add(actualiser);
-        tableau.setRowHeight(28); tableau.setFillsViewportHeight(true); tableau.setAutoCreateRowSorter(true);
-        tableau.getTableHeader().setReorderingAllowed(false); tableau.removeColumn(tableau.getColumnModel().getColumn(0));
+        Theme.styliserTableau(tableau);
+        tableau.removeColumn(tableau.getColumnModel().getColumn(0));
+        tableau.getColumnModel().getColumn(0).setPreferredWidth(260);
+        tableau.getColumnModel().getColumn(0).setMinWidth(190);
         tableau.getColumnModel().getColumn(1).setCellRenderer(new DefaultTableCellRenderer() {
             @Override protected void setValue(Object valeur) {
+                setHorizontalAlignment(SwingConstants.RIGHT);
+                setToolTipText(valeur == null ? null : valeur.toString());
                 if (valeur instanceof BigDecimal montant) setText(FormateurMontant.formater(montant));
                 else super.setValue(valeur);
             }
         });
-        contenu.add(actions, BorderLayout.NORTH); contenu.add(new JScrollPane(tableau), BorderLayout.CENTER);
-        contenu.add(etat, BorderLayout.SOUTH); definirContenu(contenu);
+        tableau.getColumnModel().getColumn(5).setCellRenderer(new DefaultTableCellRenderer() {
+            @Override public Component getTableCellRendererComponent(JTable table, Object value,
+                    boolean selected, boolean focused, int row, int column) {
+                super.getTableCellRendererComponent(table, value, selected, focused, row, column);
+                boolean actif = "Actif".equals(value);
+                setForeground(selected ? table.getSelectionForeground()
+                        : actif ? new Color(35, 132, 96) : new Color(120, 128, 124));
+                setFont(getFont().deriveFont(Font.BOLD));
+                setToolTipText(value == null ? null : value.toString());
+                return this;
+            }
+        });
+        JPanel carteOffres = Theme.carte();
+        JScrollPane defilement = new JScrollPane(tableau);
+        defilement.setBorder(BorderFactory.createEmptyBorder());
+        defilement.getViewport().setBackground(Color.WHITE);
+        carteOffres.add(defilement, BorderLayout.CENTER);
+        JPanel piedCarte = new JPanel(new BorderLayout());
+        piedCarte.setOpaque(false);
+        piedCarte.add(etat, BorderLayout.WEST);
+        piedCarte.add(compteur, BorderLayout.EAST);
+        carteOffres.add(piedCarte, BorderLayout.SOUTH);
+        contenu.add(actions, BorderLayout.NORTH);
+        contenu.add(carteOffres, BorderLayout.CENTER);
+        definirContenu(contenu);
         rechargerOffres();
     }
 
@@ -108,6 +142,7 @@ public class MesOffresPanel extends VendeurPagePanel {
         contenu.add(barreRecherche, BorderLayout.NORTH); contenu.add(new JScrollPane(liste), BorderLayout.CENTER);
         JPanel pied = new JPanel(new BorderLayout()); pied.add(etatRecherche, BorderLayout.NORTH); pied.add(boutons, BorderLayout.SOUTH);
         contenu.add(pied, BorderLayout.SOUTH); dialogue.setContentPane(contenu);
+        Theme.appliquer(contenu);
         dialogue.setSize(640, 430); dialogue.setLocationRelativeTo(this); dialogue.setVisible(true);
     }
 
@@ -179,6 +214,7 @@ public class MesOffresPanel extends VendeurPagePanel {
         });
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT)); actions.add(annuler); actions.add(publier);
         dialogue.add(formulaire, BorderLayout.CENTER); dialogue.add(actions, BorderLayout.SOUTH);
+        Theme.appliquer(dialogue.getContentPane());
         dialogue.pack(); dialogue.setLocationRelativeTo(this);
         dialogue.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         dialogue.addWindowListener(new WindowAdapter() {
@@ -210,6 +246,7 @@ public class MesOffresPanel extends VendeurPagePanel {
         });
         JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT)); actions.add(annuler); actions.add(enregistrer);
         dialogue.add(formulaire, BorderLayout.CENTER); dialogue.add(actions, BorderLayout.SOUTH);
+        Theme.appliquer(dialogue.getContentPane());
         dialogue.pack(); dialogue.setLocationRelativeTo(this);
         dialogue.setDefaultCloseOperation(WindowConstants.DO_NOTHING_ON_CLOSE);
         dialogue.addWindowListener(new WindowAdapter() { @Override public void windowClosing(WindowEvent e) { annuler.doClick(); } });
@@ -253,7 +290,9 @@ public class MesOffresPanel extends VendeurPagePanel {
                         modele.addRow(new Object[]{offre.getId(), nomProduit, offre.getPrix(), offre.getEtat(),
                                 offre.stockDisponible(), offre.getSeuilAlerte(), offre.isActif() ? "Actif" : "Inactif"});
                     }
-                    etat.setText(offres.isEmpty() ? "Aucune offre pour le moment." : offres.size() + " offre(s).");
+                    etat.setText(offres.isEmpty() ? "Aucune offre pour le moment." : " ");
+                    compteur.setText(offres.size() + (offres.size() == 1 ? " offre." : " offres."));
+                    actualiserBoutonsActivation(activer, desactiver);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt(); etat.setText("Chargement interrompu.");
                 } catch (ExecutionException e) { etat.setText(messageErreur(e.getCause())); }
@@ -280,6 +319,12 @@ public class MesOffresPanel extends VendeurPagePanel {
         int ligneVue = tableau.getSelectedRow(); if (ligneVue < 0) return null;
         int ligneModele = tableau.convertRowIndexToModel(ligneVue);
         return offresParId.get((Long) modele.getValueAt(ligneModele, 0));
+    }
+
+    private void actualiserBoutonsActivation(JButton activer, JButton desactiver) {
+        Offre selection = offreSelectionnee();
+        activer.setEnabled(selection != null && !selection.isActif());
+        desactiver.setEnabled(selection != null && selection.isActif());
     }
     private void afficherErreur(String message) {
         JOptionPane.showMessageDialog(this, message, "Gestion des offres", JOptionPane.ERROR_MESSAGE);

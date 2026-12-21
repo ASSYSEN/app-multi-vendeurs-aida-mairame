@@ -52,6 +52,7 @@ final class AdresseLivraisonDialog extends JDialog {
         actions.add(enregistrer);
         add(formulaire, BorderLayout.CENTER);
         add(actions, BorderLayout.SOUTH);
+        sn.isep.marketplace.ui.Theme.appliquer(getContentPane());
         pack();
         setResizable(false);
         setLocationRelativeTo(parent);

@@ -13,8 +13,11 @@ import sn.isep.marketplace.service.AdresseLivraisonService;
 import sn.isep.marketplace.service.PaiementService;
 import sn.isep.marketplace.service.ExpeditionService;
 import sn.isep.marketplace.service.ReleveService;
+import sn.isep.marketplace.service.TableauDeBordService;
+import sn.isep.marketplace.service.AdministrationService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
+import sn.isep.marketplace.ui.Theme;
 import sn.isep.marketplace.ui.client.pages.AccueilPanel;
 import sn.isep.marketplace.ui.client.pages.CataloguePanel;
 import sn.isep.marketplace.ui.client.pages.CommandesPanel;
@@ -68,6 +71,8 @@ public class ClientFrame extends JFrame {
     private final PaiementService paiementService;
     private final ExpeditionService expeditionService;
     private final ReleveService releveService;
+    private final TableauDeBordService tableauDeBordService;
+    private final AdministrationService administrationService;
     private final Utilisateur utilisateur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
@@ -78,7 +83,8 @@ public class ClientFrame extends JFrame {
                        ProduitService produitService, PanierService panierService,
                        CommandeService commandeService, AdresseLivraisonService adresseLivraisonService,
                        PaiementService paiementService, ExpeditionService expeditionService,
-                       ReleveService releveService) {
+                       ReleveService releveService, TableauDeBordService tableauDeBordService,
+                       AdministrationService administrationService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
@@ -90,6 +96,8 @@ public class ClientFrame extends JFrame {
         this.paiementService = paiementService;
         this.expeditionService = expeditionService;
         this.releveService = releveService;
+        this.tableauDeBordService = tableauDeBordService;
+        this.administrationService = administrationService;
         this.utilisateur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.CLIENT)
                 .orElseThrow(() -> new IllegalStateException(
@@ -106,6 +114,7 @@ public class ClientFrame extends JFrame {
         racine.add(creerMenu(), BorderLayout.WEST);
         racine.add(creerZonePrincipale(), BorderLayout.CENTER);
         setContentPane(racine);
+        Theme.appliquer(racine);
         afficherPage(ACCUEIL);
     }
 
@@ -210,7 +219,8 @@ public class ClientFrame extends JFrame {
         boutonsNavigation.forEach((nom, bouton) -> {
             boolean actif = nom.equals(nomPage);
             bouton.setSelected(actif);
-            bouton.setBackground(actif ? VERT : VERT_FONCE);
+            bouton.setBackground(actif ? Color.WHITE : VERT_FONCE);
+            bouton.setForeground(actif ? VERT_FONCE : Color.WHITE);
             bouton.setFont(bouton.getFont().deriveFont(actif ? Font.BOLD : Font.PLAIN));
         });
     }
@@ -229,6 +239,7 @@ public class ClientFrame extends JFrame {
         formulaire.add(new javax.swing.JScrollPane(description));
         formulaire.add(new JLabel("Coordonnées de reversement :"));
         formulaire.add(coordonnees);
+        Theme.appliquer(formulaire);
 
         int choix = JOptionPane.showConfirmDialog(this, formulaire,
                 "Demander l'ouverture d'une boutique", JOptionPane.OK_CANCEL_OPTION,
@@ -258,7 +269,7 @@ public class ClientFrame extends JFrame {
         AuthFrame connexion = new AuthFrame(
                 service, categorieService, offreService, boutiqueService, produitService,
                 panierService, commandeService, adresseLivraisonService, paiementService, expeditionService,
-                releveService);
+                releveService, tableauDeBordService, administrationService);
         connexion.setVisible(true);
     }
 }
