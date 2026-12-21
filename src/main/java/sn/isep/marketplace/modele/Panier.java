@@ -1,5 +1,6 @@
 package sn.isep.marketplace.modele;
 
+import sn.isep.marketplace.service.exception.PanierInvalideException;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
