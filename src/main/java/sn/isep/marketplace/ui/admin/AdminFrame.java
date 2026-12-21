@@ -12,6 +12,7 @@ import sn.isep.marketplace.service.CommandeService;
 import sn.isep.marketplace.service.AdresseLivraisonService;
 import sn.isep.marketplace.service.PaiementService;
 import sn.isep.marketplace.service.ExpeditionService;
+import sn.isep.marketplace.service.ReleveService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.admin.pages.BoutiquesPanel;
@@ -61,6 +62,7 @@ public class AdminFrame extends JFrame {
     private final AdresseLivraisonService adresseLivraisonService;
     private final PaiementService paiementService;
     private final ExpeditionService expeditionService;
+    private final ReleveService releveService;
     private final Utilisateur administrateur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
@@ -70,7 +72,8 @@ public class AdminFrame extends JFrame {
                       OffreService offreService, BoutiqueServiceTemporaire boutiqueService,
                       ProduitService produitService, PanierService panierService,
                       CommandeService commandeService, AdresseLivraisonService adresseLivraisonService,
-                      PaiementService paiementService, ExpeditionService expeditionService) {
+                      PaiementService paiementService, ExpeditionService expeditionService,
+                      ReleveService releveService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
@@ -81,6 +84,7 @@ public class AdminFrame extends JFrame {
         this.adresseLivraisonService = adresseLivraisonService;
         this.paiementService = paiementService;
         this.expeditionService = expeditionService;
+        this.releveService = releveService;
         this.administrateur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.ADMIN)
                 .orElseThrow(() -> new IllegalStateException(
@@ -205,7 +209,8 @@ public class AdminFrame extends JFrame {
         dispose();
         AuthFrame connexion = new AuthFrame(
                 service, categorieService, offreService, boutiqueService, produitService,
-                panierService, commandeService, adresseLivraisonService, paiementService, expeditionService);
+                panierService, commandeService, adresseLivraisonService, paiementService, expeditionService,
+                releveService);
         connexion.setVisible(true);
     }
 }

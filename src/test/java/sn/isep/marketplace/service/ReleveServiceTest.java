@@ -4,6 +4,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import sn.isep.marketplace.dao.ReleveDao;
+import sn.isep.marketplace.dao.ReleveDonnees;
 import sn.isep.marketplace.modele.LigneReleve;
 import sn.isep.marketplace.modele.Role;
 import sn.isep.marketplace.modele.StatutPaiement;
@@ -47,6 +48,7 @@ class ReleveServiceTest {
                 finJour, ligne(100L, 900L, "0.1000", "10000.00", "1000.00", "9000.00", finJour)));
         var releve = service.genererReleve(DEBUT, FIN);
         assertEquals(1, releve.lignes().size());
+        assertEquals("Boutique Test", releve.nomBoutique());
         assertEquals(finJour, releve.lignes().get(0).datePaiement());
         assertEquals(DEBUT.atStartOfDay(), releveDao.debutInclus);
         assertEquals(FIN.plusDays(1).atStartOfDay(), releveDao.finExclusive);
@@ -87,6 +89,7 @@ class ReleveServiceTest {
 
     @Test void periodeSansVenteRetourneDesTotauxNulsEtUneListeVide() {
         var releve = service.genererReleve(DEBUT, FIN);
+        assertEquals("Boutique Test", releve.nomBoutique());
         assertTrue(releve.lignes().isEmpty());
         assertEquals(new BigDecimal("0.00"), releve.chiffreAffairesBrut());
         assertEquals(new BigDecimal("0.00"), releve.commissions());
@@ -134,12 +137,12 @@ class ReleveServiceTest {
         private LocalDateTime finExclusive;
         private int nombreRequetes;
 
-        @Override public List<LigneReleve> listerLignes(Connection cx, Long idVendeur,
+        @Override public java.util.Optional<ReleveDonnees> charger(Connection cx, Long idVendeur,
                 LocalDateTime debutInclus, LocalDateTime finExclusive) {
             this.debutInclus = debutInclus;
             this.finExclusive = finExclusive;
             nombreRequetes++;
-            return candidats.stream()
+            List<LigneReleve> lignes = candidats.stream()
                     .filter(c -> c.idVendeur().equals(idVendeur))
                     .filter(c -> c.paiement() == StatutPaiement.ACCEPTE)
                     .filter(c -> c.statutSousCommande() == StatutSousCommande.PAYEE
@@ -148,6 +151,9 @@ class ReleveServiceTest {
                             || c.statutSousCommande() == StatutSousCommande.LIVREE)
                     .filter(c -> !c.datePaiement().isBefore(debutInclus) && c.datePaiement().isBefore(finExclusive))
                     .map(Candidat::ligne).toList();
+            return idVendeur.equals(ID_VENDEUR)
+                    ? java.util.Optional.of(new ReleveDonnees("Boutique Test", lignes))
+                    : java.util.Optional.empty();
         }
     }
 

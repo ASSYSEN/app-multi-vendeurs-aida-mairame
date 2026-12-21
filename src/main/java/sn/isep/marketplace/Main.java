@@ -22,6 +22,8 @@ import sn.isep.marketplace.dao.MouvementStockDao;
 import sn.isep.marketplace.dao.MouvementStockDaoJdbc;
 import sn.isep.marketplace.dao.ExpeditionDao;
 import sn.isep.marketplace.dao.ExpeditionDaoJdbc;
+import sn.isep.marketplace.dao.ReleveDao;
+import sn.isep.marketplace.dao.ReleveDaoJdbc;
 import sn.isep.marketplace.dao.ProduitLectureDaoJdbcTemporaire;
 import sn.isep.marketplace.dao.ProduitLectureDaoTemporaire;
 import sn.isep.marketplace.service.CategorieService;
@@ -35,6 +37,7 @@ import sn.isep.marketplace.service.UtilisateurService;
 import sn.isep.marketplace.service.PaiementService;
 import sn.isep.marketplace.service.SimulateurPaiement;
 import sn.isep.marketplace.service.ExpeditionService;
+import sn.isep.marketplace.service.ReleveService;
 import sn.isep.marketplace.service.TransporteurSimuleur;
 import sn.isep.marketplace.util.ConnexionBd;
 import sn.isep.marketplace.ui.AuthFrame;
@@ -91,10 +94,13 @@ public class Main {
             ExpeditionDao expeditionDao = new ExpeditionDaoJdbc();
             ExpeditionService expeditionService = new ExpeditionService(expeditionDao, commandeDao,
                     boutiqueLectureDao, new TransporteurSimuleur(), db);
+            ReleveDao releveDao = new ReleveDaoJdbc();
+            ReleveService releveService = new ReleveService(releveDao, db);
             SwingUtilities.invokeLater(() -> {
                 AuthFrame fenetre = new AuthFrame(
                         service, categorieService, offreService, boutiqueService, produitService,
-                        panierService, commandeService, adresseLivraisonService, paiementService, expeditionService);
+                        panierService, commandeService, adresseLivraisonService, paiementService, expeditionService,
+                        releveService);
                 fenetre.setVisible(true);
             });
 

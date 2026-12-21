@@ -1,6 +1,7 @@
 package sn.isep.marketplace.service;
 
 import sn.isep.marketplace.dao.ReleveDao;
+import sn.isep.marketplace.dao.ReleveDonnees;
 import sn.isep.marketplace.modele.LigneReleve;
 import sn.isep.marketplace.modele.ReleveVendeur;
 import sn.isep.marketplace.modele.Role;
@@ -42,8 +43,10 @@ public class ReleveService {
         }
 
         try (Connection cx = ouvrirConnexion.get()) {
-            List<LigneReleve> lignes = releveDao.listerLignes(cx, vendeur.getId(),
-                    debut.atStartOfDay(), fin.plusDays(1).atStartOfDay());
+            ReleveDonnees donnees = releveDao.charger(cx, vendeur.getId(),
+                    debut.atStartOfDay(), fin.plusDays(1).atStartOfDay())
+                    .orElseThrow(() -> new ReleveInvalideException("Votre boutique validée est introuvable."));
+            List<LigneReleve> lignes = donnees.lignes();
             BigDecimal chiffreAffaires = ZERO;
             BigDecimal commissions = ZERO;
             BigDecimal net = ZERO;
@@ -52,7 +55,7 @@ public class ReleveService {
                 commissions = commissions.add(ligne.montantCommission());
                 net = net.add(ligne.montantNetVendeur());
             }
-            return new ReleveVendeur(debut, fin, arrondir(chiffreAffaires),
+            return new ReleveVendeur(donnees.nomBoutique(), debut, fin, arrondir(chiffreAffaires),
                     arrondir(commissions), arrondir(net), lignes);
         } catch (SQLException e) {
             throw new AccesDonneesException("Impossible de générer le relevé vendeur.", e);
