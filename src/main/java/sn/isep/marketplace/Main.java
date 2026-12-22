@@ -28,6 +28,7 @@ import sn.isep.marketplace.dao.TableauDeBordDao;
 import sn.isep.marketplace.dao.TableauDeBordDaoJdbc;
 import sn.isep.marketplace.dao.AdministrationLectureDao;
 import sn.isep.marketplace.dao.AdministrationLectureDaoJdbc;
+import sn.isep.marketplace.dao.RechercheDaoJdbc;
 import sn.isep.marketplace.dao.ProduitLectureDaoJdbcTemporaire;
 import sn.isep.marketplace.dao.ProduitLectureDaoTemporaire;
 import sn.isep.marketplace.service.CategorieService;
@@ -44,6 +45,7 @@ import sn.isep.marketplace.service.ExpeditionService;
 import sn.isep.marketplace.service.ReleveService;
 import sn.isep.marketplace.service.TableauDeBordService;
 import sn.isep.marketplace.service.AdministrationService;
+import sn.isep.marketplace.service.RechercheService;
 import sn.isep.marketplace.service.TransporteurSimuleur;
 import sn.isep.marketplace.util.ConnexionBd;
 import sn.isep.marketplace.ui.AuthFrame;
@@ -106,11 +108,12 @@ public class Main {
             TableauDeBordService tableauDeBordService = new TableauDeBordService(tableauDeBordDao, db);
             AdministrationLectureDao administrationLectureDao = new AdministrationLectureDaoJdbc();
             AdministrationService administrationService = new AdministrationService(administrationLectureDao, db);
+            RechercheService rechercheService = new RechercheService(new RechercheDaoJdbc(), db);
             SwingUtilities.invokeLater(() -> {
                 AuthFrame fenetre = new AuthFrame(
                         service, categorieService, offreService, boutiqueService, produitService,
                         panierService, commandeService, adresseLivraisonService, paiementService, expeditionService,
-                        releveService, tableauDeBordService, administrationService);
+                        releveService, tableauDeBordService, administrationService, rechercheService);
                 fenetre.setVisible(true);
             });
 
