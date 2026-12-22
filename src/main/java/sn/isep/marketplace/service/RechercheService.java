@@ -81,7 +81,8 @@ public class RechercheService {
                 : Math.min(criteres.taille(), CritereRecherche.TAILLE_MAXIMALE);
         return new CritereRecherche(texte, criteres.categorieId(), criteres.prixMinimum(),
                 criteres.prixMaximum(), criteres.boutiqueId(), marque, attributs,
-                criteres.uniquementDisponibles(), criteres.tri(), criteres.page(), taille);
+                criteres.uniquementDisponibles(), criteres.tri(), criteres.page(), taille,
+                criteres.etat(), criteres.marques(), criteres.boutiques(), criteres.etats());
     }
 
     private static String nettoyerTexteRecherche(String texte) {

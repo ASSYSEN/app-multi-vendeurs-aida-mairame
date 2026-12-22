@@ -9,7 +9,8 @@ import java.util.Map;
 public record CritereRecherche(String texte, Long categorieId, BigDecimal prixMinimum,
                                BigDecimal prixMaximum, Long boutiqueId, String marque,
                                Map<String, List<String>> attributs, boolean uniquementDisponibles,
-                               TriRecherche tri, int page, int taille) {
+                               TriRecherche tri, int page, int taille, EtatOffre etat,
+                               List<String> marques, List<Long> boutiques, List<EtatOffre> etats) {
     public static final int TAILLE_PAR_DEFAUT = 12;
     public static final int TAILLE_MAXIMALE = 50;
 
@@ -23,6 +24,9 @@ public record CritereRecherche(String texte, Long categorieId, BigDecimal prixMi
             attributs = java.util.Collections.unmodifiableMap(copie);
         }
         if (tri == null) tri = TriRecherche.PERTINENCE;
+        marques = marques == null ? List.of() : List.copyOf(marques);
+        boutiques = boutiques == null ? List.of() : List.copyOf(boutiques);
+        etats = etats == null ? List.of() : List.copyOf(etats);
     }
 
     public CritereRecherche(String texte, Long categorieId, BigDecimal prixMinimum,
@@ -30,6 +34,22 @@ public record CritereRecherche(String texte, Long categorieId, BigDecimal prixMi
                             Map<String, List<String>> attributs, boolean uniquementDisponibles,
                             TriRecherche tri, int page) {
         this(texte, categorieId, prixMinimum, prixMaximum, boutiqueId, marque, attributs,
-                uniquementDisponibles, tri, page, TAILLE_PAR_DEFAUT);
+                uniquementDisponibles, tri, page, TAILLE_PAR_DEFAUT, null, List.of(), List.of(), List.of());
+    }
+
+    public CritereRecherche(String texte, Long categorieId, BigDecimal prixMinimum,
+                            BigDecimal prixMaximum, Long boutiqueId, String marque,
+                            Map<String, List<String>> attributs, boolean uniquementDisponibles,
+                            TriRecherche tri, int page, int taille) {
+        this(texte, categorieId, prixMinimum, prixMaximum, boutiqueId, marque, attributs,
+                uniquementDisponibles, tri, page, taille, null, List.of(), List.of(), List.of());
+    }
+
+    public CritereRecherche(String texte, Long categorieId, BigDecimal prixMinimum,
+                            BigDecimal prixMaximum, Long boutiqueId, String marque,
+                            Map<String, List<String>> attributs, boolean uniquementDisponibles,
+                            TriRecherche tri, int page, int taille, EtatOffre etat) {
+        this(texte, categorieId, prixMinimum, prixMaximum, boutiqueId, marque, attributs,
+                uniquementDisponibles, tri, page, taille, etat, List.of(), List.of(), List.of());
     }
 }

@@ -15,6 +15,7 @@ import sn.isep.marketplace.service.ExpeditionService;
 import sn.isep.marketplace.service.ReleveService;
 import sn.isep.marketplace.service.TableauDeBordService;
 import sn.isep.marketplace.service.AdministrationService;
+import sn.isep.marketplace.service.RechercheService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.Theme;
@@ -73,6 +74,7 @@ public class ClientFrame extends JFrame {
     private final ReleveService releveService;
     private final TableauDeBordService tableauDeBordService;
     private final AdministrationService administrationService;
+    private final RechercheService rechercheService;
     private final Utilisateur utilisateur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
@@ -84,7 +86,7 @@ public class ClientFrame extends JFrame {
                        CommandeService commandeService, AdresseLivraisonService adresseLivraisonService,
                        PaiementService paiementService, ExpeditionService expeditionService,
                        ReleveService releveService, TableauDeBordService tableauDeBordService,
-                       AdministrationService administrationService) {
+                       AdministrationService administrationService, RechercheService rechercheService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
@@ -98,6 +100,7 @@ public class ClientFrame extends JFrame {
         this.releveService = releveService;
         this.tableauDeBordService = tableauDeBordService;
         this.administrationService = administrationService;
+        this.rechercheService = rechercheService;
         this.utilisateur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.CLIENT)
                 .orElseThrow(() -> new IllegalStateException(
@@ -201,7 +204,7 @@ public class ClientFrame extends JFrame {
 
         pages.setBackground(FOND);
         pages.add(new AccueilPanel(), ACCUEIL);
-        pages.add(new CataloguePanel(offreService, produitService, boutiqueService, panierService), CATALOGUE);
+        pages.add(new CataloguePanel(categorieService, rechercheService, panierService), CATALOGUE);
         pages.add(new PanierPanel(panierService, commandeService, offreService,
                 produitService, boutiqueService, adresseLivraisonService), PANIER);
         pages.add(new CommandesPanel(commandeService, paiementService, boutiqueService, expeditionService,
@@ -269,7 +272,7 @@ public class ClientFrame extends JFrame {
         AuthFrame connexion = new AuthFrame(
                 service, categorieService, offreService, boutiqueService, produitService,
                 panierService, commandeService, adresseLivraisonService, paiementService, expeditionService,
-                releveService, tableauDeBordService, administrationService);
+                releveService, tableauDeBordService, administrationService, rechercheService);
         connexion.setVisible(true);
     }
 }

@@ -15,6 +15,7 @@ import sn.isep.marketplace.service.ExpeditionService;
 import sn.isep.marketplace.service.ReleveService;
 import sn.isep.marketplace.service.TableauDeBordService;
 import sn.isep.marketplace.service.AdministrationService;
+import sn.isep.marketplace.service.RechercheService;
 import sn.isep.marketplace.service.UtilisateurSession;
 import sn.isep.marketplace.ui.AuthFrame;
 import sn.isep.marketplace.ui.client.pages.MonComptePanel;
@@ -68,6 +69,7 @@ public class VendeurFrame extends JFrame {
     private final ReleveService releveService;
     private final TableauDeBordService tableauDeBordService;
     private final AdministrationService administrationService;
+    private final RechercheService rechercheService;
     private final Utilisateur vendeur;
     private final CardLayout pagesLayout = new CardLayout();
     private final JPanel pages = new JPanel(pagesLayout);
@@ -80,7 +82,7 @@ public class VendeurFrame extends JFrame {
                         CommandeService commandeService, AdresseLivraisonService adresseLivraisonService,
                         PaiementService paiementService, ExpeditionService expeditionService,
                         ReleveService releveService, TableauDeBordService tableauDeBordService,
-                        AdministrationService administrationService) {
+                        AdministrationService administrationService, RechercheService rechercheService) {
         this.service = service;
         this.categorieService = categorieService;
         this.offreService = offreService;
@@ -94,6 +96,7 @@ public class VendeurFrame extends JFrame {
         this.releveService = releveService;
         this.tableauDeBordService = tableauDeBordService;
         this.administrationService = administrationService;
+        this.rechercheService = rechercheService;
         this.vendeur = UtilisateurSession.getUtilisateurConnecte()
                 .filter(connecte -> connecte.getRole() == Role.VENDEUR)
                 .orElseThrow(() -> new IllegalStateException(
@@ -226,7 +229,7 @@ public class VendeurFrame extends JFrame {
         AuthFrame connexion = new AuthFrame(
                 service, categorieService, offreService, boutiqueService, produitService,
                 panierService, commandeService, adresseLivraisonService, paiementService, expeditionService,
-                releveService, tableauDeBordService, administrationService);
+                releveService, tableauDeBordService, administrationService, rechercheService);
         connexion.setVisible(true);
     }
 }

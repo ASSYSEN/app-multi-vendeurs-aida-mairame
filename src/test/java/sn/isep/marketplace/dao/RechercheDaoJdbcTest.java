@@ -2,6 +2,7 @@ package sn.isep.marketplace.dao;
 
 import org.junit.jupiter.api.Test;
 import sn.isep.marketplace.modele.CritereRecherche;
+import sn.isep.marketplace.modele.EtatOffre;
 import sn.isep.marketplace.modele.TriRecherche;
 
 import java.lang.reflect.Proxy;
@@ -42,7 +43,7 @@ class RechercheDaoJdbcTest {
         assertTrue(requetePage.contains("MATCH(p.nom, p.description) AGAINST (? IN BOOLEAN MODE)"));
         assertTrue(requetePage.contains("o.prix >= ?"));
         assertTrue(requetePage.contains("o.prix <= ?"));
-        assertTrue(requetePage.contains("p.marque = ?"));
+        assertTrue(requetePage.contains("p.marque IN (?)"));
         assertTrue(requetePage.contains("o.stock_physique > o.stock_reserve"));
         assertTrue(requetePage.contains("o.actif = TRUE"));
         assertTrue(requetePage.contains("b.statut = 'VALIDEE'"));
@@ -120,6 +121,18 @@ class RechercheDaoJdbcTest {
             assertTrue(capture.requetes.get(i).sql.contains("COUNT(DISTINCT o.id_offre)"));
             assertTrue(capture.requetes.get(i).sql.contains("filtre_attr.valeur IN (?,?)"));
         }
+    }
+
+    @Test void valeursMultiplesDesFacettesSontRelieesParDesIn() throws Exception {
+        JdbcCapture capture = new JdbcCapture();
+        CritereRecherche criteres = new CritereRecherche(null, null, null, null, null, null,
+                Map.of(), false, TriRecherche.NOUVEAUTE, 0, 12, null,
+                List.of("HP", "Apple"), List.of(3L, 8L), List.of(EtatOffre.NEUF, EtatOffre.OCCASION));
+        new RechercheDaoJdbc().rechercher(capture.connection(), criteres);
+        String sql = capture.requetes.get(1).sql;
+        assertTrue(sql.contains("p.marque IN (?,?)"));
+        assertTrue(sql.contains("b.id_boutique IN (?,?)"));
+        assertTrue(sql.contains("o.etat IN (?,?)"));
     }
 
     private static CritereRecherche criteres(String texte, TriRecherche tri) {

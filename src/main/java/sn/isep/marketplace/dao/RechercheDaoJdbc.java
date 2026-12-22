@@ -73,13 +73,26 @@ public class RechercheDaoJdbc implements RechercheDao {
             where.append(" AND o.prix <= ?");
             valeurs.add(criteres.prixMaximum());
         }
-        if (criteres.boutiqueId() != null) {
-            where.append(" AND b.id_boutique = ?");
-            valeurs.add(criteres.boutiqueId());
+        List<Long> boutiques = criteres.boutiques().isEmpty() && criteres.boutiqueId() != null
+                ? List.of(criteres.boutiqueId()) : criteres.boutiques();
+        if (!boutiques.isEmpty()) {
+            where.append(" AND b.id_boutique IN (")
+                    .append(String.join(",", java.util.Collections.nCopies(boutiques.size(), "?"))).append(")");
+            valeurs.addAll(boutiques);
         }
-        if (criteres.marque() != null && !criteres.marque().isBlank()) {
-            where.append(" AND p.marque = ?");
-            valeurs.add(criteres.marque());
+        List<String> marques = criteres.marques().isEmpty() && criteres.marque() != null
+                && !criteres.marque().isBlank() ? List.of(criteres.marque()) : criteres.marques();
+        if (!marques.isEmpty()) {
+            where.append(" AND p.marque IN (")
+                    .append(String.join(",", java.util.Collections.nCopies(marques.size(), "?"))).append(")");
+            valeurs.addAll(marques);
+        }
+        List<EtatOffre> etats = criteres.etats().isEmpty() && criteres.etat() != null
+                ? List.of(criteres.etat()) : criteres.etats();
+        if (!etats.isEmpty()) {
+            where.append(" AND o.etat IN (")
+                    .append(String.join(",", java.util.Collections.nCopies(etats.size(), "?"))).append(")");
+            valeurs.addAll(etats.stream().map(Enum::name).toList());
         }
         if (criteres.uniquementDisponibles()) where.append(" AND o.stock_physique > o.stock_reserve");
         for (Map.Entry<String, List<String>> attribut : criteres.attributs().entrySet()) {
@@ -198,7 +211,7 @@ public class RechercheDaoJdbc implements RechercheDao {
         String supplement = conditionSupplementaire.length == 0 ? "" : " AND " + conditionSupplementaire[0];
         String req = plan.prefixe() + "SELECT " + cle + " AS cle, " + libelle + " AS libelle, "
                 + "COUNT(DISTINCT o.id_offre) AS nombre" + FROM + jointure
-                + "WHERE " + plan.where() + supplement + " GROUP BY " + groupBy
+                + " WHERE " + plan.where() + supplement + " GROUP BY " + groupBy
                 + " ORDER BY nombre DESC, libelle ASC LIMIT 10";
         List<ValeurFacette> valeurs = new ArrayList<>();
         try (PreparedStatement pstmt = cx.prepareStatement(req)) {
