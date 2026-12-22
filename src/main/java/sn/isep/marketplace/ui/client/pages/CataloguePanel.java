@@ -547,7 +547,7 @@ public class CataloguePanel extends JPanel {
         if (vide) {
             affichage.add(creerPanneauVide(), BorderLayout.CENTER);
         } else {
-            affichage.add(cartes, BorderLayout.CENTER);
+            affichage.add(defilementCartes, BorderLayout.CENTER);
         }
         reconstruirePanneauFacettes(resultat.facettes());
         int nombrePages = Math.max(1, (int) ((resultat.total() + resultat.taille() - 1) / resultat.taille()));
@@ -705,8 +705,8 @@ public class CataloguePanel extends JPanel {
         Offre offre = resultat.offre();
         var produit = resultat.produit();
         JPanel carte = new JPanel(new BorderLayout(0, 0));
-        carte.setMinimumSize(new Dimension(0, 250));
-        carte.setPreferredSize(new Dimension(250, 260));
+        carte.setMinimumSize(new Dimension(0, 280));
+        carte.setPreferredSize(new Dimension(250, 280));
         carte.setBackground(Theme.SURFACE);
         carte.setBorder(BorderFactory.createLineBorder(Theme.BORDURE));
 
